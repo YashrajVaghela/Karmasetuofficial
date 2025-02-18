@@ -1,4 +1,5 @@
-import mongoose from "mongoose";
+const mongoose = require('mongoose');
+
 
 const PaymentSchema = new mongoose.Schema({
   serviceSessionId: { type: mongoose.Schema.Types.ObjectId, ref: "ServiceSession", required: true },
@@ -9,4 +10,4 @@ const PaymentSchema = new mongoose.Schema({
   paymentDate: { type: Date }
 });
 
-export default mongoose.model("Payment", PaymentSchema);
+module.exports = new mongoose.model("Payment", PaymentSchema);

@@ -1,4 +1,5 @@
-import mongoose from "mongoose";
+const mongoose = require('mongoose');
+
 
 const ServiceSessionSchema = new mongoose.Schema({
   bookingRequestId: { type: mongoose.Schema.Types.ObjectId, ref: "BookingRequest", required: true },
@@ -8,4 +9,4 @@ const ServiceSessionSchema = new mongoose.Schema({
   isCompleted: { type: Boolean, default: false }
 });
 
-export default mongoose.model("ServiceSession", ServiceSessionSchema);
+module.exports = new mongoose.model("ServiceSession", ServiceSessionSchema);

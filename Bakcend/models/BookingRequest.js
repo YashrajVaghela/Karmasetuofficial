@@ -1,4 +1,5 @@
-import mongoose from "mongoose";
+const mongoose = require('mongoose');
+
 
 const BookingRequestSchema = new mongoose.Schema({
   customerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
@@ -7,4 +8,4 @@ const BookingRequestSchema = new mongoose.Schema({
   requestedAt: { type: Date, default: Date.now }
 });
 
-export default mongoose.model("BookingRequest", BookingRequestSchema);
+module.exports = new mongoose.model("BookingRequest", BookingRequestSchema);

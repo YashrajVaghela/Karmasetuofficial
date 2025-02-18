@@ -1,4 +1,5 @@
-import mongoose from "mongoose";
+const mongoose = require('mongoose');
+
 
 let RatingSchema=new mongoose.Schema({
     comment:{
@@ -21,4 +22,4 @@ let RatingSchema=new mongoose.Schema({
     }
 });
 
-export default mongoose.model("Rating", RatingSchema);
+module.exports = new mongoose.model("Rating", RatingSchema);
