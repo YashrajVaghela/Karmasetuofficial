@@ -1,18 +1,8 @@
 const express = require("express");
 const app = express();
 
-const path = require("path");
-
-app.set("view engine", "ejs");
-app.set("views", path.join(__dirname, "views"));
-app.use(express.static(path.join(__dirname, "public")));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
-//for boilerplate // for layouts
-const engine = require('ejs-mate');
-app.engine('ejs', engine);
-const methodOverride = require("method-override");
-app.use(methodOverride('_method'));
 
 const mongoose = require('mongoose');
 main()
@@ -29,8 +19,9 @@ let Service = require("./models/Service")
 let Payment = require("./models/Payment")
 let Review = require("./models/review")
 
-const userRouter = require("./routes/UserRouter")
-app.use("/",userRouter);
+const cookieParser = require("cookie-parser");
+app.use(cookieParser());
+
 const session = require('express-session')
 const sessionOptions={
   secret: 'keyboard cat',
@@ -43,6 +34,7 @@ const sessionOptions={
   }
 }
 app.use(session(sessionOptions));
+
 //passport----------------
 const passport=require("passport");
 const LocalStrategy=require("passport-local");
@@ -51,9 +43,18 @@ const LocalStrategy=require("passport-local");
 app.use(passport.initialize());
 app.use(passport.session());
 passport.use(new LocalStrategy(User.authenticate()));
-
 passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
+
+
+const cors = require("cors")
+app.use(cors({
+  origin: "http://localhost:5173", // Frontend URL (Change in production)
+  credentials: true, // Allow cookies & sessions
+}));
+
+const userRouter = require("./routes/UserRouter")
+app.use("/",userRouter);
 
 app.listen(3000,(req,res)=>{
     console.log("server running");
