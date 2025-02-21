@@ -1,20 +1,36 @@
 const mongoose = require("mongoose");
 
-const passportLocalMongoose=require("passport-local-mongoose");
+const userSchema = new mongoose.Schema(
+  {
+    fullname:{
+      firstName: { type: String, required: true, trim: true },
+      lastName: { type: String, trim: true }
+    },
+    email: { 
+      type: String, 
+      required: true, 
+      unique: true, 
+      lowercase: true, 
+      index: true,
+      match: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,4}$/ 
+    },
+    phone: { 
+      type: String, 
+      required: true, 
+      unique: true, 
+      index: true,
+      match: /^[6-9]\d{9}$/  
+    },
+    password: { type: String, required: true },
+    profileImage: { type: String, default: "default-avatar.png" }, 
+    location: {
+      latitude: { type: Number, required: true },
+      longitude: { type: Number, required: true },
+    },
+    bookings: [{ type: mongoose.Schema.Types.ObjectId, ref: "Booking" }],
+    notifications: [{ type: mongoose.Schema.Types.ObjectId, ref: "Notification" }],
+  },
+  { timestamps: true }
+);
 
-
-const UserSchema = new mongoose.Schema({
-    name: { type: String, required: true },
-    email: { type: String, required: true },
-    phone: { type: String,  required: true },
-    role: { type: String, enum: ['customer', 'service_provider'], required: true },
-    createdAt: { type: Date, default: Date.now },
-    location: { type: String, required: true },
-  });
-
-  UserSchema.plugin(passportLocalMongoose, {
-    usernameField: 'email', // optionally use "email" instead of a separate "username" field
-  });
-
-module.exports = new  mongoose.model( "User" , UserSchema )
-  
+module.exports = mongoose.model("User", userSchema);

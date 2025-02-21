@@ -1,13 +1,15 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
+const paymentSchema = new mongoose.Schema(
+  {
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    serviceProvider: { type: mongoose.Schema.Types.ObjectId, ref: "ServiceProvider", required: true },
+    booking: { type: mongoose.Schema.Types.ObjectId, ref: "Booking", required: true },
+    amount: { type: Number, required: true },
+    status: { type: String, enum: ["Pending", "Completed", "Failed"], default: "Pending" },
+    paymentMethod: { type: String, enum: ["UPI", "Credit Card", "Debit Card", "Net Banking", "Cash"], required: true },
+  },
+  { timestamps: true }
+);
 
-const PaymentSchema = new mongoose.Schema({
-  serviceSessionId: { type: mongoose.Schema.Types.ObjectId, ref: "ServiceSession", required: true },
-  customerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-  serviceProviderId: { type: mongoose.Schema.Types.ObjectId, ref: "ServiceProvider", required: true },
-  amount: { type: Number, required: true },
-  paymentStatus: { type: String, enum: ["pending", "paid"], default: "pending" },
-  paymentDate: { type: Date }
-});
-
-module.exports = new mongoose.model("Payment", PaymentSchema);
+module.exports = mongoose.model("Payment", paymentSchema);
