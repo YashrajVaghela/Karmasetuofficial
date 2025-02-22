@@ -1,5 +1,6 @@
+const jsonwebtoken = require("jsonwebtoken");
 const mongoose = require("mongoose");
-
+const bcrypt = require("bcrypt");
 const userSchema = new mongoose.Schema(
   {
     fullname:{
@@ -18,10 +19,9 @@ const userSchema = new mongoose.Schema(
       type: String, 
       required: true, 
       unique: true, 
-      index: true,
       match: /^[6-9]\d{9}$/  
     },
-    password: { type: String, required: true },
+    password: { type: String, required: true  , select:false},
     profileImage: { type: String, default: "default-avatar.png" }, 
     location: {
       latitude: { type: Number, required: true },
@@ -33,4 +33,14 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+userSchema.methods.generateAuthToken =function(){
+  let token = jsonwebtoken.sign({_id:this._id},process.env.JWT_SECRET, { expiresIn: "7d" })
+  return token
+}
+userSchema.methods.comparepassword=async function(password){
+  return await bcrypt.compare(password,this.password)
+}
+userSchema.statics.hashPassword = async function(password){
+  return await bcrypt.hash(password,10)
+}
 module.exports = mongoose.model("User", userSchema);
