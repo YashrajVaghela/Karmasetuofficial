@@ -1,4 +1,6 @@
 const mongoose = require("mongoose");
+const bcrypt = require("bcrypt")
+const jsonwebtoken = require("jsonwebtoken");
 
 const serviceProviderSchema = new mongoose.Schema(
   {
@@ -47,6 +49,19 @@ const serviceProviderSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+serviceProviderSchema.methods.generateAuthToken = function() {
+  let token = jsonwebtoken.sign({ _id: this._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+  return token;
+};
+
+serviceProviderSchema.methods.comparePassword = async function(password) {
+  return await bcrypt.compare(password, this.password);
+};
+
+serviceProviderSchema.statics.hashPassword = async function(password) {
+  return await bcrypt.hash(password, 10);
+};
 
 module.exports = mongoose.model("ServiceProvider", serviceProviderSchema);
 

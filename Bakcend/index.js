@@ -15,8 +15,9 @@ const cors = require("cors")
 app.use(cors());
 
 const userRouter = require("./routes/UserRouter");
+const ServiceRouter = require("./routes/ServiceRouter")
 app.use("/user",userRouter);
-
+app.use("/service",ServiceRouter)
 app.listen(3000,(req,res)=>{
     console.log("server running");
 })
