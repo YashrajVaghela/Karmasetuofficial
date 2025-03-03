@@ -3,15 +3,15 @@ const UserModel = require("../models/User");
 const BlackListToken = require("../models/BlackListToken");
 
 module.exports.UserAuth = async function (req, res, next) {
-    try {
+    try{
         let token = req.cookies.token || req.header("Authorization")?.replace("Bearer ", "");
-        if (!token) {
+        if (!token){
             return res.status(401).json({ message: "Unauthorized: No token provided" });
         }
 
         // Check if the token is blacklisted
         const isBlacklisted = await BlackListToken.findOne({ token });
-        if (isBlacklisted) {
+        if (isBlacklisted){
             return res.status(401).json({ error: "Token is blacklisted, please login again" });
         }
 
@@ -28,6 +28,7 @@ module.exports.UserAuth = async function (req, res, next) {
         if (!_id) {
             return res.status(401).json({ message: "Unauthorized: Invalid token payload" });
         }
+
         const User = await UserModel.findById(_id);
         if (!User) {
             return res.status(401).json({ message: "Unauthorized: User not found" });

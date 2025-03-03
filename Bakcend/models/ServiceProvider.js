@@ -9,11 +9,15 @@ const serviceProviderSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true },
     phone: { type: String, required: true, unique: true },
     password: { type: String, required: true },
-    profileImage: { type: String }, // URL of the profile image
+    profileImage:{
+      url: String,
+      filename: String,
+
+  },
 
     location: {
-      latitude: { type: Number, required: true },
-      longitude: { type: Number, required: true },
+      latitude: { type: Number},
+      longitude: { type: Number },
     },
 
     // Only one service allowed with pricing model
@@ -34,8 +38,8 @@ const serviceProviderSchema = new mongoose.Schema(
         ],
         required: true,
       },
-      pricingModel: { type: String, enum: ["Hourly", "Fixed", "Custom"], required: true },
-      price: { type: Number, required: function() { return this.pricingModel !== "Custom"; } },
+      pricingModel: { type: String, enum: ["Hourly", "Fixed"], required: true },
+      price: { type: Number, required: true },
     },
 
     availability: { type: Boolean, default: true },

@@ -18,14 +18,18 @@ const userSchema = new mongoose.Schema(
     phone: { 
       type: String, 
       required: true, 
-      unique: true, 
-      match: /^[6-9]\d{9}$/  
+      //unique: true, 
+     // match: /^[6-9]\d{9}$/  
     },
     password: { type: String, required: true  , select:false},
-    profileImage: { type: String, default: "default-avatar.png" }, 
+    profileImage: {
+      url: String,
+      filename: String,
+
+  }, 
     location: {
-      latitude: { type: Number, required: true },
-      longitude: { type: Number, required: true },
+      latitude: { type: Number },
+      longitude: { type: Number},
     },
     bookings: [{ type: mongoose.Schema.Types.ObjectId, ref: "Booking" }],
     notifications: [{ type: mongoose.Schema.Types.ObjectId, ref: "Notification" }],
