@@ -32,8 +32,8 @@ const Navbar = () => {
     console.log(token);
     await axios
       .post(
-        "http://localhost:3000/logout", // Endpoint
-        {}, // No body for this request
+        "http://localhost:3000/logout", 
+        {}, 
         {
           headers: {
             Authorization: `Bearer ${token}`, // Attach token in the Authorization header
@@ -98,11 +98,22 @@ const Navbar = () => {
       </div>
 
       {/* Profile/Login Button */}
-      {authUser || serviceProvider ?(<button className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block" onClick={buttonClick1}>
-        Logout
-      </button>):(<button className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block" onClick={buttonClick}>
-        Login/Signup
-              </button>)}
+      {(authUser !== null || serviceProvider !== null) ? (
+  <button 
+    className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block" 
+    onClick={buttonClick1}
+  >
+    Logout
+  </button>
+) : (
+  <button 
+    className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block" 
+    onClick={buttonClick}
+  >
+    Login/Signup
+  </button>
+)}
+
       
 
       {/* Mobile Menu Button */}
@@ -126,11 +137,22 @@ const Navbar = () => {
           
         
          </div>
-         {authUser?(<button className="bg-[#fcce4b] text-white px-4 py-2 rounded-lg hover:bg-yellow-500 w-3/4" onClick={buttonClick1}>
-          Logout
-        </button>):(<button className="bg-[#fcce4b] text-white px-4 py-2 rounded-lg hover:bg-yellow-500 w-3/4" onClick={buttonClick}>
-          Login/Signup
-         </button>)}
+         {(authUser || serviceProvider) ? (
+  <button 
+    className="bg-[#fcce4b] text-white px-4 py-2 rounded-lg hover:bg-yellow-500 w-3/4" 
+    onClick={buttonClick1}
+  >
+    Logout
+  </button>
+) : (
+  <button 
+    className="bg-[#fcce4b] text-white px-4 py-2 rounded-lg hover:bg-yellow-500 w-3/4" 
+    onClick={buttonClick}
+  >
+    Login/Signup
+  </button>
+)}
+
          </div>
         
       )}
