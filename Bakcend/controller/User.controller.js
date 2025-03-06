@@ -56,9 +56,7 @@ module.exports.login = async function(req,res,next){
     
      try{
        const {email,password} = req.body;
-        console.log(req.body);
         
-
         const User = await UserModel.findOne({ email }).select('+password');
         if( !User ){
             return res.status(400).json({ message: "Invalid email or password" });

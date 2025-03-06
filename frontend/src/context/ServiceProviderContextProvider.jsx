@@ -8,10 +8,7 @@ export default function ServiceProviderAuthProvider({ children }) {
   const [loading, setLoading] = useState(true); 
 
   useEffect(() => {
-    
-    
     const token = localStorage.getItem("token");
-
     if (token) {
       axios
         .get("http://localhost:3000/service/profile", {

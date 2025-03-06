@@ -9,10 +9,16 @@ import ServiceProviderProfile from "./pages/ServiceProviderProfile";
 import CommunityPage from "./pages/CommunityPage";
 import UserContextProvider from "./context/UserContextProvider";
 import Contact from "./pages/Contact";
+import { ToastContainer } from "react-toastify";
+
+
+
 function App() {
   return (
     <UserContextProvider>
+      <ToastContainer />
       <Routes>
+      
       <Route path="/Home" element={<Home/>} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />

@@ -1,10 +1,11 @@
 import { useContext, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import toast from "react-hot-toast";
+// import toast from "react-hot-toast";
 import { useServiceProviderAuth } from "../context/ServiceProviderContextProvider";
 import { useAuth } from "../context/UserContextProvider";
-
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 function Login() {
   const [userType, setUserType] = useState("Simple User");
   const [email, setEmail] = useState('');

@@ -1,8 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { Menu, X } from "lucide-react";
-import { Link } from "react-router-dom"; // Import Link
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
+import { Menu, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom"; // Import Link
+import { useAuth } from "../../context/UserContextProvider";
+import { useServiceProviderAuth } from "../../context/ServiceProviderContextProvider";
+import axios from "axios";
 const Navbar = () => {
+  const {authUser,setAuthUser} = useAuth()
+  const {serviceProvider , setServiceProvider} = useServiceProviderAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchPlaceholder, setSearchPlaceholder] = useState("Search services...");
   const serviceTypes = [
@@ -120,11 +127,22 @@ const Navbar = () => {
       </div>
 
       {/* Profile/Login Button */}
-      {authUser || serviceProvider ?(<button className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block" onClick={buttonClick1}>
-        Logout
-      </button>):(<button className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block" onClick={buttonClick}>
-        Login/Signup
-              </button>)}
+      {(authUser !== null || serviceProvider !== null) ? (
+  <button 
+    className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block" 
+    onClick={buttonClick1}
+  >
+    Logout
+  </button>
+) : (
+  <button 
+    className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block" 
+    onClick={buttonClick}
+  >
+    Login/Signup
+  </button>
+)}
+
       
 
       {/* Mobile Menu Button */}
@@ -172,11 +190,22 @@ const Navbar = () => {
           
         
          </div>
-         {authUser?(<button className="bg-[#fcce4b] text-white px-4 py-2 rounded-lg hover:bg-yellow-500 w-3/4" onClick={buttonClick1}>
-          Logout
-        </button>):(<button className="bg-[#fcce4b] text-white px-4 py-2 rounded-lg hover:bg-yellow-500 w-3/4" onClick={buttonClick}>
-          Login/Signup
-         </button>)}
+         {(authUser || serviceProvider) ? (
+  <button 
+    className="bg-[#fcce4b] text-white px-4 py-2 rounded-lg hover:bg-yellow-500 w-3/4" 
+    onClick={buttonClick1}
+  >
+    Logout
+  </button>
+) : (
+  <button 
+    className="bg-[#fcce4b] text-white px-4 py-2 rounded-lg hover:bg-yellow-500 w-3/4" 
+    onClick={buttonClick}
+  >
+    Login/Signup
+  </button>
+)}
+
          </div>
         
       )}
