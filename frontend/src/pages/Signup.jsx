@@ -3,9 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { IoChevronBackCircle } from "react-icons/io5";
 import toast from "react-hot-toast";
 import axios from "axios";
-import { useAuth } from "../context/UserContextProvider";
-import { useContext } from "react";
-import { ServiceProviderAuthContext, useServiceProviderAuth } from "../context/ServiceProviderContextProvider";
 
 function Signup() {
   const [userType, setUserType] = useState("Simple User");
@@ -17,39 +14,26 @@ function Signup() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [profileImage, setProfileImage] = useState(null);
-  const [location, setLocation] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const [address, setAddress] = useState("");
   const [service, setService] = useState("");
   const [price, setPrice] = useState("");
   const [pricingModel, setPricingModel] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const {authUser,setAuthUser}= useAuth();
-  const {serviceProvider, setServiceProvider}= useServiceProviderAuth();
-  const navigate=useNavigate();
-
 
   const services = [
-    "Mason",
-    "Plumber",
-    "Electrician",
-    "Carpenter",
-    "Painter",
-    "House Cleaner",
-    "Pest Control Specialist",
-    "Interior Designer",
-    "AC Repair Technician",
-    "Car Washer",
-    "Bike Mechanic",
-    "Car Mechanic",
-    // ... (rest of your services)
+    "Mason", "Plumber", "Electrician", "Carpenter", "Painter", "House Cleaner",
+    "Pest Control Specialist", "Interior Designer", "AC Repair Technician",
+    "Car Washer", "Bike Mechanic", "Car Mechanic",
   ];
   const pricingModels = ["Hourly", "Fixed"];
 
   const boxRef = useRef(null);
+  const navigate = useNavigate();
 
-  const toggleVisibility = () => {
-    setVisible((prev) => !prev);
-  };
+  const toggleVisibility = () => setVisible((prev) => !prev);
 
   const resetForm = () => {
     setFirstName("");
@@ -58,120 +42,138 @@ function Signup() {
     setPhone("");
     setPassword("");
     setProfileImage(null);
-    setLocation("");
+    setCity("");
+    setState("");
+    setAddress("");
     setService("");
     setPrice("");
     setPricingModel("");
     setError("");
   };
 
-  const submitHandler = async (e) => {
+  const validateEmail = (email) => {
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return regex.test(email);
+  };
+
+  const validatePhone = (phone) => {
+    const regex = /^[0-9]{10}$/;
+    return regex.test(phone);
+  };
+
+  const validatePassword = (password) => {
+    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    return regex.test(password);
+  };
+
+  const validateForm = () => {
+    if (!validateEmail(email)) {
+      setError("Invalid email address");
+      return false;
+    }
+    if (!validatePhone(phone)) {
+      setError("Mobile number must be 10 digits only");
+      return false;
+    }
+    if (!validatePassword(password)) {
+      setError("Password must be at least 8 characters, include uppercase, lowercase, number, and special character");
+      return false;
+    }
+    return true;
+  };
+
+  const submithandler = async (e) => {
     e.preventDefault();
-  
+    if (!validateForm()) return;
     if (!profileImage) {
       setError("Please select an image");
       return;
     }
-  
+    if (!city || !state) {
+      setError("City and State are required");
+      return;
+    }
+
     setError("");
     setLoading(true);
-  
-    // Create FormData object
+
     const formData = new FormData();
-  
-    // Add form fields
-    formData.append("firstName", firstName); // Matches `req.body["fullName[firstName]"]` on the backend
-    formData.append("lastName", lastName);   // Matches `req.body["fullName[lastName]"]`
-    formData.append("email", email);                   // Matches `req.body.email`
-    formData.append("phone", phone);                   // Matches `req.body.phone`
-    formData.append("password", password);             // Matches `req.body.password`
-    formData.append("location", location);             // Matches `req.body.location`
-    formData.append("service[name]", service);         // Matches `req.body["service[name]"]`
-    formData.append("service[pricingModel]", pricingModel); // Matches `req.body["service[pricingModel]"]`
-    formData.append("service[price]", price);          // Matches `req.body["service[price]"]`
-    formData.append("file", profileImage);             // Matches `req.file` on the backend
-  
+    formData.append("file", profileImage);
+    formData.append("firstName", firstName);
+    formData.append("lastName", lastName);
+    formData.append("email", email);
+    formData.append("phone", phone);
+    formData.append("password", password);
+    formData.append("city", city);
+    formData.append("state", state);
+    formData.append("address", address);
+    formData.append("serviceName", service);
+    formData.append("pricingModel", pricingModel);
+    formData.append("price", price);
+
     try {
-      
-      
       const response = await axios.post(
-        "http://localhost:3000/service/register", // Backend `register` route
+        "http://localhost:3000/service/register",
         formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data", // Ensure proper content type
-          },
-        }
+        { headers: { "Content-Type": "multipart/form-data" } }
       );
-  
-      toast.success("Sign up Successful...");
-      setServiceProvider(response.data.SPdb); // Updated to reflect `SPdb` key from backend response
-      localStorage.setItem("token", response.data.token); // Save token
-      console.log(response.data);
+      toast.success("Service Provider registration successful");
       resetForm();
-      navigate("/home"); // Redirect to home on success
+      navigate("/");
     } catch (error) {
       const errorMsg = error.response?.data?.error || error.message;
       setError(errorMsg);
       toast.error(errorMsg);
-      console.error(error);
-    } finally {
-      setLoading(false); // Stop loading state
-    }
-  };
-  
-
-  
-  const submithandler2 = async (e) => {
-    e.preventDefault();
-  
-    // Check if the profile image is selected
-    if (!profileImage) {
-      setError("Please select an image");
-      return;
-    }
-  
-    setError("");
-    setLoading(true);
-  
-    // Create FormData object
-    const formData = new FormData();
-  
-    // Append form fields to FormData
-    formData.append("fullname[firstName]", firstName); // Example: 'John'
-    formData.append("fullname[lastName]", lastName);   // Example: 'Doe'
-    formData.append("email", email);                   // Example: 'john.doe@example.com'
-    formData.append("phone", phone);                   // Example: '9876543210'
-    formData.append("password", password);             // Example: 'SecurePass123'
-    formData.append("location", JSON.stringify(location)); // Example: { latitude: 23.0225, longitude: 72.5714 }
-    formData.append("file", profileImage);             // The profile image file selected by the user
-  
-    try {
-      const response = await axios.post(
-        "http://localhost:3000/user/register", // Backend API URL
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data", // Ensure the correct content type
-          },
-        }
-      );
-      
-      toast.success("User registered successfully");
-      localStorage.setItem("token", response.data.token);
-      resetForm();
-      setAuthUser(response.data.Userdb);
-      navigate("/home");
-    } catch (error) {
-      const errorMsg = error.response?.data?.error || "Something went wrong!";
-      setError(errorMsg);
-      toast.error(errorMsg);
-      console.error(error);
     } finally {
       setLoading(false);
     }
   };
-  
+
+  const submithandler2 = async (e) => {
+    e.preventDefault();
+    if (!validateForm()) return;
+    if (!profileImage) {
+      setError("Please select an image");
+      return;
+    }
+    if (!city || !state) {
+      setError("City and State are required");
+      return;
+    }
+
+    setError("");
+    setLoading(true);
+
+    const formData = new FormData();
+    formData.append("file", profileImage);
+    formData.append("firstName", firstName);
+    formData.append("lastName", lastName);
+    formData.append("email", email);
+    formData.append("phone", phone);
+    formData.append("password", password);
+    formData.append("city", city);
+    formData.append("state", state);
+    formData.append("address", address);
+
+    try {
+      const response = await axios.post(
+        "http://localhost:3000/user/register",
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } }
+      );
+      toast.success("User registration successful");
+      resetForm();
+      navigate("/");
+    } catch (error) {
+      const errorMsg = error.response?.data?.error || error.message;
+      setError(errorMsg);
+      toast.error(errorMsg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
   return (
     <div className="flex items-center justify-center h-full mb-10 bg-white">
       <div className="bg-white p-6 w-full max-w-md relative overflow-hidden mb-[50px]">
@@ -273,6 +275,7 @@ function Signup() {
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="Enter your address"
+              required
             />
             <label className="mb-2 text-black">Profile Image</label>
             <input
@@ -319,7 +322,7 @@ function Signup() {
             <form
               className="mt-4"
               encType="multipart/form-data"
-              onSubmit={submitHandler}
+              onSubmit={submithandler}
             >
               <label className="mb-2 text-black">First Name</label>
               <input
@@ -355,7 +358,7 @@ function Signup() {
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Enter your address"
-               
+                required
               />
               <label className="mb-2 text-black">Email Address</label>
               <input

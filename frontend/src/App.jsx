@@ -1,3 +1,4 @@
+
 import { Routes, Route } from "react-router-dom";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -7,8 +8,7 @@ import Admin from "./pages/Admin";
 import ServiceProviderProfile from "./pages/ServiceProviderProfile";
 import CommunityPage from "./pages/CommunityPage";
 import UserContextProvider from "./context/UserContextProvider";
-import { Toaster } from "react-hot-toast";
-
+import Contact from "./pages/Contact";
 function App() {
   return (
     <UserContextProvider>
@@ -20,9 +20,9 @@ function App() {
       <Route path="/admin" element={<Admin/>}/>
       <Route path="/community" element={<CommunityPage/>} />
       <Route path="/Service-provider-Profile" element={<ServiceProviderProfile/>} />
+      <Route path="/contact" element={<Contact/>} />
 
     </Routes>
-    <Toaster/>
     </UserContextProvider>
   );
 }

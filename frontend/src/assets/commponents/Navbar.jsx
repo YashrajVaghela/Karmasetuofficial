@@ -1,16 +1,8 @@
-import React, { useState, useEffect,useContext } from "react";
-import { Menu, X } from "lucide-react"; // Icons for mobile menu
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/UserContextProvider";
-import toast from "react-hot-toast";
-import axios from "axios";
-import {useServiceProviderAuth} from "../../context/ServiceProviderContextProvider"
+import React, { useState, useEffect } from "react";
+import { Menu, X } from "lucide-react";
+import { Link } from "react-router-dom"; // Import Link
 
 const Navbar = () => {
-
-  const {authUser, setAuthUser}=useAuth();
-  const {serviceProvider, setServiceProvider} = useServiceProviderAuth()
-  
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchPlaceholder, setSearchPlaceholder] = useState("Search services...");
   const serviceTypes = [
@@ -32,8 +24,8 @@ const Navbar = () => {
     console.log(token);
     await axios
       .post(
-        "http://localhost:3000/logout", 
-        {}, 
+        "http://localhost:3000/logout", // Endpoint
+        {}, // No body for this request
         {
           headers: {
             Authorization: `Bearer ${token}`, // Attach token in the Authorization header
@@ -59,33 +51,63 @@ const Navbar = () => {
 
 
   useEffect(() => {
-   
     let index = 0;
     const interval = setInterval(() => {
       setSearchPlaceholder(serviceTypes[index]);
       index = (index + 1) % serviceTypes.length;
-    }, 3000); // Change placeholder every 3 seconds
+    }, 3000);
     return () => clearInterval(interval);
   }, []);
 
+  const scrollToAbout = (e) => {
+    e.preventDefault();
+    const aboutSection = document.getElementById('about-us');
+    if (aboutSection) {
+      aboutSection.scrollIntoView({ 
+        behavior: 'smooth',
+        block: 'start'
+      });
+      setMobileMenuOpen(false);
+    }
+  };
+
   return (
-  
-    <nav className="bg-black shadow-md p-4 flex items-center justify-between z-50 relative">
+    <nav className="bg-black shadow-md p-4 flex items-center justify-between z-50 sticky top-0">
       {/* Logo */}
-      <div className="flex items-center">
+      <Link to="/home" className="flex items-center">
         <img
           src="../public/images/logo1.png"
           alt="KarmaSetu Logo"
           className="h-[100px] w-[100px] object-cover aspect-auto rounded-full"
         />
-      </div>
+      </Link>
 
       {/* Desktop Navigation Links */}
-      <ul className="hidden md:flex space-x-6 ml-5 ">
-        <li><a href="#" className="text-white hover:text-blue-600">Home</a></li>
-        <li><a href="#" className="text-white hover:text-blue-600">Services</a></li>
-        <li><a href="#" className="text-white hover:text-blue-600">About Us</a></li>
-        <li><a href="#" className="text-white hover:text-blue-600">Contact</a></li>
+      <ul className="hidden md:flex space-x-6 ml-5">
+        <li>
+          <Link to="/home" className="text-white hover:text-blue-600">
+            Home
+          </Link>
+        </li>
+        <li>
+          <Link to="/services" className="text-white hover:text-blue-600">
+            Services
+          </Link>
+        </li>
+        <li>
+          <Link 
+            to="/home" 
+            onClick={scrollToAbout}
+            className="text-white hover:text-blue-600"
+          >
+            About Us
+          </Link>
+        </li>
+        <li>
+          <Link to="/contact" className="text-white hover:text-blue-600">
+            Contact
+          </Link>
+        </li>
       </ul>
 
       {/* Search Bar */}
@@ -98,22 +120,11 @@ const Navbar = () => {
       </div>
 
       {/* Profile/Login Button */}
-      {(authUser !== null || serviceProvider !== null) ? (
-  <button 
-    className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block" 
-    onClick={buttonClick1}
-  >
-    Logout
-  </button>
-) : (
-  <button 
-    className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block" 
-    onClick={buttonClick}
-  >
-    Login/Signup
-  </button>
-)}
-
+      {authUser || serviceProvider ?(<button className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block" onClick={buttonClick1}>
+        Logout
+      </button>):(<button className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block" onClick={buttonClick}>
+        Login/Signup
+              </button>)}
       
 
       {/* Mobile Menu Button */}
@@ -123,11 +134,35 @@ const Navbar = () => {
 
       {/* Mobile Navigation Menu */}
       {mobileMenuOpen && (
-        <div className="absolute top-full left-0 w-full bg-white shadow-md flex flex-col items-center space-y-4 py-4 md:hidden z-50">
-          <a href="#" className="text-gray-600 hover:text-blue-600">Home</a>
-          <a href="#" className="text-gray-600 hover:text-blue-600">Services</a>
-          <a href="#" className="text-gray-600 hover:text-blue-600">About Us</a>
-          <a href="#" className="text-gray-600 hover:text-blue-600">Contact</a>
+        <div className="absolute top-16 left-0 w-full bg-white shadow-md flex flex-col items-center space-y-4 py-4 md:hidden z-50">
+          <Link 
+            to="/home" 
+            className="text-gray-600 hover:text-blue-600"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            Home
+          </Link>
+          <Link 
+            to="/services" 
+            className="text-gray-600 hover:text-blue-600"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            Services
+          </Link>
+          <Link 
+            to="/home" 
+            onClick={scrollToAbout}
+            className="text-gray-600 hover:text-blue-600"
+          >
+            About Us
+          </Link>
+          <Link 
+            to="/contact" 
+            className="text-gray-600 hover:text-blue-600"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            Contact
+          </Link>
           <div className="relative w-full px-6">
             <input
               type="text"
@@ -137,22 +172,11 @@ const Navbar = () => {
           
         
          </div>
-         {(authUser || serviceProvider) ? (
-  <button 
-    className="bg-[#fcce4b] text-white px-4 py-2 rounded-lg hover:bg-yellow-500 w-3/4" 
-    onClick={buttonClick1}
-  >
-    Logout
-  </button>
-) : (
-  <button 
-    className="bg-[#fcce4b] text-white px-4 py-2 rounded-lg hover:bg-yellow-500 w-3/4" 
-    onClick={buttonClick}
-  >
-    Login/Signup
-  </button>
-)}
-
+         {authUser?(<button className="bg-[#fcce4b] text-white px-4 py-2 rounded-lg hover:bg-yellow-500 w-3/4" onClick={buttonClick1}>
+          Logout
+        </button>):(<button className="bg-[#fcce4b] text-white px-4 py-2 rounded-lg hover:bg-yellow-500 w-3/4" onClick={buttonClick}>
+          Login/Signup
+         </button>)}
          </div>
         
       )}
