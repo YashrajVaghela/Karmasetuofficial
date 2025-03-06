@@ -8,6 +8,7 @@ import Admin from "./pages/Admin";
 import ServiceProviderProfile from "./pages/ServiceProviderProfile";
 import CommunityPage from "./pages/CommunityPage";
 import UserContextProvider from "./context/UserContextProvider";
+import Contact from "./pages/Contact";
 function App() {
   return (
     <UserContextProvider>
@@ -19,6 +20,7 @@ function App() {
       <Route path="/admin" element={<Admin/>}/>
       <Route path="/community" element={<CommunityPage/>} />
       <Route path="/Service-provider-Profile" element={<ServiceProviderProfile/>} />
+      <Route path="/contact" element={<Contact/>} />
 
     </Routes>
     </UserContextProvider>

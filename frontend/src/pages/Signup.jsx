@@ -85,9 +85,9 @@ function Signup() {
         formData,
         { headers: { "Content-Type": "multipart/form-data" } }
       );
-      toast.success("Sign up Successful...");
-      console.log(response.data);
+      toast.success("User registration successful");
       resetForm();
+      navigate("/");
     } catch (error) {
       const errorMsg = error.response?.data?.error || error.message;
       setError(errorMsg);
