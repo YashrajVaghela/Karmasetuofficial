@@ -1,83 +1,86 @@
 const { validationResult } = require("express-validator");
-const createServiceProvider = require("../Services/ServiceProvider.Service");
 const ServiceProviderModel = require("../models/ServiceProvider");
 const BlackListToken = require("../models/BlackListToken");
-
 const { cloudinary } = require("../cloudConfig");
-const fs = require('fs').promises;
+const fs = require("fs").promises;
 
 module.exports.register = async function (req, res, next) {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({ errors: errors.array() });
-  }
+  console.log(req.body);
 
   try {
-    const { fullName, email, phone, password, location, service } = req.body;
+    const { firstName, email, phone, password, location, service } = req.body;
 
-    const existingUser = await ServiceProviderModel.findOne({ email });
-    if (existingUser) {
+    // Check if email already registered
+    const existingSP = await ServiceProviderModel.findOne({ email });
+    if (existingSP) {
       return res.status(400).json({ error: "Email already registered!" });
     }
 
+    // Hash password
     const hashPassword = await ServiceProviderModel.hashPassword(password);
 
-    let profileImage = { filename: '', url: '' };
+    // Upload and process profile image
+    let profileImage = { filename: "", url: "" };
     if (req.file) {
       const result = await cloudinary.uploader.upload(req.file.path, {
-        folder: 'service_providers',
-        transformation: [{ width: 200, height: 200, crop: 'fill' }, { quality: 'auto' }]
+        folder: "service_providers",
+        transformation: [
+          { width: 200, height: 200, crop: "fill" },
+          { quality: "auto" },
+        ],
       });
-      profileImage = { filename: req.file.originalname, url: result.secure_url };
+      profileImage = {
+        filename: req.file.originalname,
+        url: result.secure_url,
+      };
       await fs.unlink(req.file.path);
     }
 
-    const newObj = new ServiceProviderModel({
-      firstName: fullName?.firstName || '',
-      lastName: fullName?.lastName || '',
+    // Create new service provider object
+    const newSP = new ServiceProviderModel({
+      firstName,
       email,
       phone,
       password: hashPassword,
       profileImage,
       location,
-      service: {
-        name: service?.name || '',
-        pricingModel: service?.pricingModel || '',
-        price: service?.price || 0
-      }
+      service,
     });
 
-    const User = await newObj.save();
-    const token = await User.generateAuthToken();
+    // Save to database and generate token
+    const SPdb = await newSP.save();
+    const token = await SPdb.generateAuthToken();
     res.cookie("token", token);
-    res.status(200).json({ token, User });
+
+    res.status(200).json({ token, SPdb });
   } catch (e) {
     console.log(e);
-    res.status(500).json({ error: "Internal Server Error", details: e.message });
+    res.status(500).json({ error: "Internal Server Error", e });
   }
 };
 
 module.exports.login = async function (req, res, next) {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({ errors: errors.array() });
-  }
   try {
     const { email, password } = req.body;
-    const serviceProvider = await ServiceProviderModel.findOne({
-      email,
-    }).select("+password");
+
+    // Check if service provider exists
+    const serviceProvider = await ServiceProviderModel.findOne({ email }).select(
+      "+password"
+    );
     if (!serviceProvider) {
       return res.status(400).json({ error: "Invalid email or password" });
     }
 
+    // Verify password
     const isMatch = await serviceProvider.comparePassword(password);
     if (!isMatch) {
       return res.status(400).json({ error: "Invalid email or password" });
     }
 
+    // Generate token
     const token = await serviceProvider.generateAuthToken();
     res.cookie("token", token);
+
     res.status(200).json({ token, serviceProvider });
   } catch (e) {
     console.log(e);
@@ -87,6 +90,7 @@ module.exports.login = async function (req, res, next) {
 
 module.exports.profile = async function (req, res, next) {
   try {
+    // Fetch authenticated service provider
     const serviceProvider = req.serviceProvider;
     res.status(200).json({ serviceProvider });
   } catch (e) {
@@ -103,6 +107,7 @@ module.exports.logout = async function (req, res, next) {
       return res.status(401).json({ error: "Please login first" });
     }
 
+    // Blacklist token and clear cookies
     await BlackListToken.create({ token });
     res.clearCookie("token");
 

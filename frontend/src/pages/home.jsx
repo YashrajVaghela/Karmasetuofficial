@@ -7,10 +7,7 @@ import TestimonialsSection from '../assets/commponents/TestimonialsSection '
 import CallToActionSection from '../assets/commponents/CallToActionSection '
 import AboutUsSection from '../assets/commponents/AboutUsSection '
 import ExploreSection from '../assets/commponents/ExploreSection'
-import UserContext from '../context/UserContext'
 const home = () => {
-  const user = useContext(UserContext);
-  console.log(user.user);
   
   return (
     <>
