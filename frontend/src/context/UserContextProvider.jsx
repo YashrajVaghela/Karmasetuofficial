@@ -1,12 +1,13 @@
-import React, { useState } from 'react'
-import UserContext from './UserContext'
-function UserContextProvider({children}) {
-    const [user, setUser] = useState(null)
-  return (
-    <UserContext.Provider value={{user,setUser}}>
-     {children}
-    </UserContext.Provider>
-  )
-}
+import axios from "axios";
+import React, { createContext, useContext, useState } from "react";
 
-export default UserContextProvider
+export const AuthContext = createContext();
+export default  function AuthProvider({ children }) {
+  const [authUser, setAuthUser] = useState(null);
+  return (
+    <AuthContext.Provider value={{authUser, setAuthUser}}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+export const useAuth = () => useContext(AuthContext);

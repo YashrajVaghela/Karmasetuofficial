@@ -1,8 +1,11 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { IoChevronBackCircle } from "react-icons/io5";
 import toast from "react-hot-toast";
 import axios from "axios";
+import { useAuth } from "../context/UserContextProvider";
+import { useContext } from "react";
+import { ServiceProviderAuthContext, useServiceProviderAuth } from "../context/ServiceProviderContextProvider";
 
 function Signup() {
   const [userType, setUserType] = useState("Simple User");
@@ -20,6 +23,10 @@ function Signup() {
   const [pricingModel, setPricingModel] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const {authUser,setAuthUser}= useAuth();
+  const {serviceProvider, setServiceProvider}= useServiceProviderAuth();
+  const navigate=useNavigate();
+
 
   const services = [
     "Mason",
@@ -58,79 +65,113 @@ function Signup() {
     setError("");
   };
 
-  const submithandler = async (e) => {
+  const submitHandler = async (e) => {
     e.preventDefault();
+  
     if (!profileImage) {
       setError("Please select an image");
       return;
     }
+  
     setError("");
     setLoading(true);
-
+  
+    // Create FormData object
     const formData = new FormData();
-    formData.append("file", profileImage);
-    formData.append("fullName[firstName]", firstName);
-    formData.append("fullName[lastName]", lastName);
-    formData.append("email", email);
-    formData.append("phone", phone);
-    formData.append("password", password);
-    formData.append("location", location);
-    formData.append("service[name]", service);
-    formData.append("service[pricingModel]", pricingModel);
-    formData.append("service[price]", price);
-
+  
+    // Add form fields
+    formData.append("firstName", firstName); // Matches `req.body["fullName[firstName]"]` on the backend
+    formData.append("lastName", lastName);   // Matches `req.body["fullName[lastName]"]`
+    formData.append("email", email);                   // Matches `req.body.email`
+    formData.append("phone", phone);                   // Matches `req.body.phone`
+    formData.append("password", password);             // Matches `req.body.password`
+    formData.append("location", location);             // Matches `req.body.location`
+    formData.append("service[name]", service);         // Matches `req.body["service[name]"]`
+    formData.append("service[pricingModel]", pricingModel); // Matches `req.body["service[pricingModel]"]`
+    formData.append("service[price]", price);          // Matches `req.body["service[price]"]`
+    formData.append("file", profileImage);             // Matches `req.file` on the backend
+  
     try {
+      
+      
       const response = await axios.post(
-        "http://localhost:3000/service/register", // Corrected URL
+        "http://localhost:3000/service/register", // Backend `register` route
         formData,
-        { headers: { "Content-Type": "multipart/form-data" } }
+        {
+          headers: {
+            "Content-Type": "multipart/form-data", // Ensure proper content type
+          },
+        }
       );
+  
       toast.success("Sign up Successful...");
+      setServiceProvider(response.data.SPdb); // Updated to reflect `SPdb` key from backend response
+      localStorage.setItem("token", response.data.token); // Save token
       console.log(response.data);
       resetForm();
+      navigate("/home"); // Redirect to home on success
     } catch (error) {
       const errorMsg = error.response?.data?.error || error.message;
       setError(errorMsg);
       toast.error(errorMsg);
-      console.log(error);
+      console.error(error);
+    } finally {
+      setLoading(false); // Stop loading state
     }
   };
+  
 
+  
   const submithandler2 = async (e) => {
     e.preventDefault();
+  
+    // Check if the profile image is selected
     if (!profileImage) {
       setError("Please select an image");
       return;
     }
+  
     setError("");
     setLoading(true);
-
+  
+    // Create FormData object
     const formData = new FormData();
-    formData.append("file", profileImage);
-    formData.append("fullName[firstName]", firstName);
-    formData.append("fullName[lastName]", lastName);
-    formData.append("email", email);
-    formData.append("phone", phone);
-    formData.append("password", password);
-    formData.append("location", location);
-
+  
+    // Append form fields to FormData
+    formData.append("fullname[firstName]", firstName); // Example: 'John'
+    formData.append("fullname[lastName]", lastName);   // Example: 'Doe'
+    formData.append("email", email);                   // Example: 'john.doe@example.com'
+    formData.append("phone", phone);                   // Example: '9876543210'
+    formData.append("password", password);             // Example: 'SecurePass123'
+    formData.append("location", JSON.stringify(location)); // Example: { latitude: 23.0225, longitude: 72.5714 }
+    formData.append("file", profileImage);             // The profile image file selected by the user
+  
     try {
       const response = await axios.post(
-        "http://localhost:3000/user/register", // Adjust this URL as needed
+        "http://localhost:3000/user/register", // Backend API URL
         formData,
-        { headers: { "Content-Type": "multipart/form-data" } }
+        {
+          headers: {
+            "Content-Type": "multipart/form-data", // Ensure the correct content type
+          },
+        }
       );
-      toast.success("User registration successful");
-      console.log(response.data);
+      
+      toast.success("User registered successfully");
+      localStorage.setItem("token", response.data.token);
       resetForm();
+      setAuthUser(response.data.Userdb);
+      navigate("/home");
     } catch (error) {
-      const errorMsg = error.response?.data?.error || error.message;
+      const errorMsg = error.response?.data?.error || "Something went wrong!";
       setError(errorMsg);
       toast.error(errorMsg);
-      console.log(error);
+      console.error(error);
+    } finally {
+      setLoading(false);
     }
   };
-
+  
   return (
     <div className="flex items-center justify-center h-full mb-10 bg-white">
       <div className="bg-white p-6 w-full max-w-md relative overflow-hidden mb-[50px]">
@@ -232,7 +273,6 @@ function Signup() {
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="Enter your address"
-              required
             />
             <label className="mb-2 text-black">Profile Image</label>
             <input
@@ -279,7 +319,7 @@ function Signup() {
             <form
               className="mt-4"
               encType="multipart/form-data"
-              onSubmit={submithandler}
+              onSubmit={submitHandler}
             >
               <label className="mb-2 text-black">First Name</label>
               <input
@@ -315,7 +355,7 @@ function Signup() {
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Enter your address"
-                required
+               
               />
               <label className="mb-2 text-black">Email Address</label>
               <input

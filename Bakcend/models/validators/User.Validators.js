@@ -2,9 +2,7 @@ const { body } = require("express-validator");
 
 module.exports.userValidationRules = [
   body("fullname.firstName")
-    .trim()
-    .notEmpty()
-    .withMessage("First name is required")
+    .trim() 
     .isAlpha()
     .withMessage("First name must contain only letters"),
 

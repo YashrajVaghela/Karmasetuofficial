@@ -4,7 +4,7 @@ const BlackListToken = require("../models/BlackListToken");
 
 module.exports.ServiceProviderAuth = async function(req, res, next) {
     try {
-        let token = req.cookies.token || req.header("Authorization")?.replace("Bearer ", "");
+        let token = req.cookies.token || (req.header("Authorization") && req.header("Authorization").replace("Bearer ", ""));
         if (!token) {
             return res.status(401).json({ message: "Unauthorized: No token provided" });
         }

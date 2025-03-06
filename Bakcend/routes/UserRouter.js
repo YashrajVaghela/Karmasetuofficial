@@ -6,10 +6,9 @@ const UserAuth = require("../Middleware/UserAuth.Middleware")
 const multer = require("multer");
 const { storage } = require("../cloudConfig");
 const Uploads = multer({ storage });
-router.post("/register",Uploads.single("file"),UserController.register)
-router.post("/login1",UserValidator.userValidationRulesLogin,UserController.login)
+router.post("/register",UserValidator.userValidationRules,Uploads.single("file"),UserController.register)
+router.post("/login",UserValidator.userValidationRulesLogin,UserController.login)
 router.get("/profile",UserAuth.UserAuth,UserController.profile)
-router.post("/logout",UserController.logout)
 module.exports = router;
 
 // UserValidator.userValidationRules

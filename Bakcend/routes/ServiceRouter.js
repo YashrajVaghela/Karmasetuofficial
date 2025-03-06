@@ -9,7 +9,9 @@ const Uploads = multer({ storage });
 
 router.post(
   "/register",
+  ServiceProviderValidator.serviceProviderValidationRules,
   Uploads.single("file"),
+
   ServiceProviderController.register
 );
 router.post(
