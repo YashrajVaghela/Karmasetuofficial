@@ -9,8 +9,11 @@ import ServiceProviderProfile from "./pages/ServiceProviderProfile";
 import CommunityPage from "./pages/CommunityPage";
 import UserContextProvider from "./context/UserContextProvider";
 import Contact from "./pages/Contact";
+import User from "./pages/User";
+import BookingPage from "./pages/Booking";
+import HomeSevice from "./pages/homeSevice";
 import { ToastContainer } from "react-toastify";
-
+import ServiceDetails from "./pages/ServiceDetails";
 
 
 function App() {
@@ -24,9 +27,13 @@ function App() {
       <Route path="/signup" element={<Signup />} />
       <Route path="/start" element={<Start/>} />
       <Route path="/admin" element={<Admin/>}/>
-      <Route path="/community" element={<CommunityPage/>} />
-      <Route path="/Service-provider-Profile" element={<ServiceProviderProfile/>} />
+      <Route path="/services" element={<CommunityPage/>} />
       <Route path="/contact" element={<Contact/>} />
+      <Route path="/booking/:uid/:sid" element={<BookingPage/>} />
+      <Route path="/user" element={<User/>} />
+      <Route path="/homeSevice/:id" element={<HomeSevice/>} />
+      <Route path="/Service-provider-Profile/:id" element={<ServiceProviderProfile />} />
+      <Route path="/Service-provider-Profile-Details/:id" element={<ServiceDetails/>} />
 
     </Routes>
     </UserContextProvider>

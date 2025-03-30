@@ -13,6 +13,29 @@ module.exports.serviceProviderValidationRules = [
     .trim()
     .isAlpha()
     .withMessage("Last name must contain only letters"),
+  
+  body("Address.State")
+    .notEmpty()
+    .trim()
+    .isAlpha()
+    .withMessage("Address is required "),
+
+  body("Address.District")
+    .notEmpty()
+    .trim()
+    .isAlpha()
+    .withMessage("Address is required "),
+    
+  body("Address.Local")
+    .notEmpty()
+    .trim()
+    .isAlpha()
+    .withMessage("Address is required "),  
+    
+  body("experience")
+    .notEmpty()
+    .trim()
+    .withMessage("experience is required "),  
 
   body("email")
     .trim()

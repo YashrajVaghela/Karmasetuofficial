@@ -8,7 +8,7 @@ const { storage } = require("../cloudConfig");
 const Uploads = multer({ storage });
 router.post("/register",UserValidator.userValidationRules,Uploads.single("file"),UserController.register)
 router.post("/login",UserValidator.userValidationRulesLogin,UserController.login)
-router.get("/profile",UserAuth.UserAuth,UserController.profile)
+router.get("/profile/:id",UserAuth.UserAuth,UserController.profile)
 module.exports = router;
 
 // UserValidator.userValidationRules

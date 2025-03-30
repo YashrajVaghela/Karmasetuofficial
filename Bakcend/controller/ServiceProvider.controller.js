@@ -1,17 +1,19 @@
 const { validationResult } = require("express-validator");
 const ServiceProviderModel = require("../models/ServiceProvider");
+const sm = require("../models/Service");
 const BlackListToken = require("../models/BlackListToken");
 const { cloudinary } = require("../cloudConfig");
 const fs = require("fs").promises;
 
 module.exports.register = async function (req, res, next) {
-  console.log(req.body);
+  // console.log(req.body);
 
   try {
-    const { firstName, email, phone, password, location, service } = req.body;
+    const { firstName,lastName, email, phone, password,State,District,Local,experience, location ,serviceName,pricingModel, price } = req.body;
 
     // Check if email already registered
     const existingSP = await ServiceProviderModel.findOne({ email });
+    
     if (existingSP) {
       return res.status(400).json({ error: "Email already registered!" });
     }
@@ -35,20 +37,41 @@ module.exports.register = async function (req, res, next) {
       };
       await fs.unlink(req.file.path);
     }
-
+      
+    const service={
+      name:serviceName,
+      pricingModel,
+      price
+   }
+    const Address={
+       State,
+       District,
+       Local
+    }
     // Create new service provider object
     const newSP = new ServiceProviderModel({
       firstName,
+      lastName,
       email,
       phone,
       password: hashPassword,
       profileImage,
       location,
+      experience,
+      Address,
       service,
     });
 
     // Save to database and generate token
     const SPdb = await newSP.save();
+    const foraddservice = await sm.findOneAndUpdate(
+      { name: serviceName },  // Find the service by name
+      { $push: { providers: SPdb._id } },  // Push the new provider's ID into the providers array
+      { new: true, useFindAndModify: false }  // Return the updated document
+  );
+    if(foraddservice){
+       foraddservice.providers.push(SPdb._id);
+    }
     const token = await SPdb.generateAuthToken();
     res.cookie("token", token);
 
@@ -91,14 +114,25 @@ module.exports.login = async function (req, res, next) {
 module.exports.profile = async function (req, res, next) {
   try {
     // Fetch authenticated service provider
-    const serviceProvider = req.serviceProvider;
-    res.status(200).json({ serviceProvider });
+    const id = req.params.id;
+    const sp = await ServiceProviderModel.findById(id);
+    res.status(200).json({ sp });
   } catch (e) {
     console.log(e);
     res.status(500).json({ error: "Internal Server Error", e });
   }
 };
 
+module.exports.getAllServiceProviders = async function (req,res,next) {
+  try{
+     let serviceProviders = await ServiceProviderModel.find();
+     res.status(200).json({ serviceProviders });
+     
+  }catch (e) {
+    console.log(e);
+    res.status(500).json({ error: "Internal Server Error", e });
+  }
+}
 module.exports.logout = async function (req, res, next) {
   try {
     const token =
@@ -119,3 +153,36 @@ module.exports.logout = async function (req, res, next) {
     res.status(500).json({ error: "Internal Server Error" });
   }
 };
+
+// for add new service
+module.exports.addService= async(req,res,next)=>{
+
+};
+
+//for geting servic
+module.exports.getServices= async(req,res,next)=>{
+  
+ try {
+   const  result = await sm.find();
+   res.status(200).json({result});
+ } catch (error) {
+   console.error(error);
+   res.status(500).json({ error: "Internal Server Error" });
+ }
+}
+module.exports.getService= async(req,res,next)=>{
+  const id = req.params.id;
+
+  try {
+    const service = await sm.findById(id).populate("providers");
+
+    if (!service) {
+      return res.status(404).json({ error: "Service not found" });
+    }
+
+    res.status(200).json({ service });
+  } catch (error) {
+    console.error("Error fetching service:", error.message);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+}

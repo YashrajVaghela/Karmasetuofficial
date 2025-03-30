@@ -16,17 +16,28 @@ function Signup() {
   const [profileImage, setProfileImage] = useState(null);
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
-  const [address, setAddress] = useState("");
-  const [service, setService] = useState("");
+  const [servicename, setServicename] = useState("");
+  const [district, setDistrict] = useState("");
+  const [experience, setExperience] = useState("");
+  const [location, setLocation] = useState("");
   const [price, setPrice] = useState("");
   const [pricingModel, setPricingModel] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const services = [
-    "Mason", "Plumber", "Electrician", "Carpenter", "Painter", "House Cleaner",
-    "Pest Control Specialist", "Interior Designer", "AC Repair Technician",
-    "Car Washer", "Bike Mechanic", "Car Mechanic",
+    "Mason",
+    "Plumber",
+    "Electrician",
+    "Carpenter",
+    "Painter",
+    "House Cleaner",
+    "Pest Control Specialist",
+    "Interior Designer",
+    "AC Repair Technician",
+    "Car Washer",
+    "Bike Mechanic",
+    "Car Mechanic",
   ];
   const pricingModels = ["Hourly", "Fixed"];
 
@@ -44,11 +55,12 @@ function Signup() {
     setProfileImage(null);
     setCity("");
     setState("");
-    setAddress("");
-    setService("");
+    setDistrict("");
+    setServicename("");
     setPrice("");
     setPricingModel("");
     setError("");
+    setExperience("");
   };
 
   const validateEmail = (email) => {
@@ -62,7 +74,8 @@ function Signup() {
   };
 
   const validatePassword = (password) => {
-    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    const regex =
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
     return regex.test(password);
   };
 
@@ -76,7 +89,9 @@ function Signup() {
       return false;
     }
     if (!validatePassword(password)) {
-      setError("Password must be at least 8 characters, include uppercase, lowercase, number, and special character");
+      setError(
+        "Password must be at least 8 characters, include uppercase, lowercase, number, and special character"
+      );
       return false;
     }
     return true;
@@ -104,12 +119,13 @@ function Signup() {
     formData.append("email", email);
     formData.append("phone", phone);
     formData.append("password", password);
-    formData.append("city", city);
-    formData.append("state", state);
-    formData.append("address", address);
-    formData.append("serviceName", service);
+    formData.append("Local", city);
+    formData.append("State", state);
+    formData.append("District", district);
+    formData.append("serviceName", servicename);
     formData.append("pricingModel", pricingModel);
     formData.append("price", price);
+    formData.append("experience", experience);
 
     try {
       const response = await axios.post(
@@ -119,7 +135,7 @@ function Signup() {
       );
       toast.success("Service Provider registration successful");
       resetForm();
-      navigate("/");
+      navigate("/home"); 
     } catch (error) {
       const errorMsg = error.response?.data?.error || error.message;
       setError(errorMsg);
@@ -151,9 +167,9 @@ function Signup() {
     formData.append("email", email);
     formData.append("phone", phone);
     formData.append("password", password);
-    formData.append("city", city);
-    formData.append("state", state);
-    formData.append("address", address);
+    formData.append("Local", city);
+    formData.append("State", state);
+    formData.append("District", district);
 
     try {
       const response = await axios.post(
@@ -163,7 +179,7 @@ function Signup() {
       );
       toast.success("User registration successful");
       resetForm();
-      navigate("/");
+      navigate("/home"); 
     } catch (error) {
       const errorMsg = error.response?.data?.error || error.message;
       setError(errorMsg);
@@ -172,7 +188,6 @@ function Signup() {
       setLoading(false);
     }
   };
-
 
   return (
     <div className="flex items-center justify-center h-full mb-10 bg-white">
@@ -268,15 +283,43 @@ function Signup() {
               placeholder="Enter your mobile number"
               required
             />
-            <label className="mb-2 text-black">Address</label>
-            <input
-              type="text"
-              className="w-full p-3 border rounded-lg mb-3"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="Enter your address"
-              required
-            />
+
+            <div className="flex items-center justify-center gap-5">
+              <div className="w-1/3">
+                <label className="mb-2 text-black">City</label>
+                <input
+                  type="text"
+                  className="w-full p-3 border rounded-lg mb-3"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="Enter your address"
+                  required
+                />
+              </div>
+              <div className="w-1/3">
+                <label className="mb-2 text-black">State</label>
+                <input
+                  type="text"
+                  className="w-full p-3 border rounded-lg mb-3"
+                  value={state}
+                  onChange={(e) => setState(e.target.value)}
+                  placeholder="Enter your address"
+                  required
+                />
+              </div>
+              <div className="w-1/3">
+                <label className="mb-2 text-black">District</label>
+                <input
+                  type="text"
+                  className="w-full p-3 border rounded-lg mb-3"
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  placeholder="Enter your address"
+                  required
+                />
+              </div>
+            </div>
+
             <label className="mb-2 text-black">Profile Image</label>
             <input
               type="file"
@@ -351,15 +394,6 @@ function Signup() {
                 placeholder="Enter your mobile number"
                 required
               />
-              <label className="mb-2 text-black">Address</label>
-              <input
-                type="text"
-                className="w-full p-3 border rounded-lg mb-3"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="Enter your address"
-                required
-              />
               <label className="mb-2 text-black">Email Address</label>
               <input
                 type="email"
@@ -368,6 +402,52 @@ function Signup() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email"
                 required
+              />
+
+              <div className="flex items-center justify-center gap-5">
+                <div className="w-1/3">
+                  <label className="mb-2 text-black">City</label>
+                  <input
+                    type="text"
+                    className="w-full p-3 border rounded-lg mb-3"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="Enter your address"
+                    required
+                  />
+                </div>
+                <div className="w-1/3">
+                  <label className="mb-2 text-black">State</label>
+                  <input
+                    type="text"
+                    className="w-full p-3 border rounded-lg mb-3"
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                    placeholder="Enter your address"
+                    required
+                  />
+                </div>
+                <div className="w-1/3">
+                  <label className="mb-2 text-black">District</label>
+                  <input
+                    type="text"
+                    className="w-full p-3 border rounded-lg mb-3"
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    placeholder="Enter your address"
+                    required
+                  />
+                </div>
+              </div>
+              <label className="block text-black">Experience</label>
+              <input
+                type="number"
+                name="experience"
+                value={experience}
+                onChange={(e) => setExperience(e.target.value)}
+                className="w-full p-2 border rounded-lg mb-3"
+                required
+                placeholder="Enter Price"
               />
               <label className="mb-2 text-black">Profile Image</label>
               <input
@@ -388,9 +468,9 @@ function Signup() {
               <div>
                 <label className="block text-black">Service</label>
                 <select
-                  name="service"
-                  value={service}
-                  onChange={(e) => setService(e.target.value)}
+                  name="servicename"
+                  value={servicename}
+                  onChange={(e) => setServicename(e.target.value)}
                   className="w-full p-2 border rounded-lg mb-3"
                   required
                 >

@@ -10,12 +10,16 @@ module.exports.register = async function(req,res,next){
 
     
       try {
-        const { fullname, email, phone, password, location } = req.body;
-    
-        const existingUser = await UserModel.findOne({ email });
-        if (existingUser) {
-          return res.status(400).json({ error: "Email already registered!" });
+        const { firstName, lastName, email, phone, password, location,State,District,Local} = req.body;
+        const  fullname = {
+          firstName,
+          lastName
         }
+        const Address={
+       State,
+       District,
+       Local
+    }
     
         const hashPassword = await UserModel.hashPassword(password);
     
@@ -35,7 +39,8 @@ module.exports.register = async function(req,res,next){
           phone,
           password: hashPassword,
           profileImage,
-          location
+          location,
+          Address
           
         });
     
@@ -78,7 +83,8 @@ module.exports.login = async function(req,res,next){
 }
 module.exports.profile = async function(req,res,next){
     try{
-    const User = req.User;
+    const id = req.params.id;
+    let User = await UserModel.findById(id);
     res.status(200).json({User})
     }catch(e){
         console.log(e);

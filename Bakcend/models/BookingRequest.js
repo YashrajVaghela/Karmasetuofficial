@@ -6,7 +6,7 @@ const bookingSchema = new mongoose.Schema(
     serviceProvider: { type: mongoose.Schema.Types.ObjectId, ref: "ServiceProvider", required: true },
     status: { type: String, enum: ["Pending", "Accepted", "Completed", "Cancelled"], default: "Pending" },
     serviceDate: { type: Date, required: true },
-    price: { type: Number, required: true },
+    price: { type: Number },
     transactionId: { type: String },
   },
   { timestamps: true }

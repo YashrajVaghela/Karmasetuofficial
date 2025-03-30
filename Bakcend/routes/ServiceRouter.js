@@ -20,11 +20,17 @@ router.post(
   ServiceProviderController.login
 );
 router.get(
-  "/profile",
-  ServiceProviderAuth.ServiceProviderAuth,
+  "/profile/:id",
+  
   ServiceProviderController.profile
 );
+router.post("/add-service",ServiceProviderController.addService);
+router.get("/get-service/:id",ServiceProviderController.getService);
+router.get("/get-services",ServiceProviderController.getServices);
+router.get("/service-providers", ServiceProviderController.getAllServiceProviders);
 router.post("/logout", ServiceProviderController.logout);
+
+
 
 module.exports = router;
 //,Uploads.single("ServiceProvider[profileImage]")

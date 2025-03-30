@@ -38,6 +38,8 @@ function Login() {
       toast.success("User Login Successfully...");
       localStorage.setItem("token", res.data.token);
       setAuthUser(res.data.User);
+      console.log(res.data.User);
+      
       navigate("/home"); 
     } catch (err) {
       console.log(err);

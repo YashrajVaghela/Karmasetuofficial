@@ -1,17 +1,40 @@
-import React, { useState } from "react";  
+import React, { useEffect, useState} from "react";  
+import { useParams } from "react-router-dom";
 import Navbar from "../assets/commponents/Navbar";
 import AboutUsSection from "../assets/commponents/AboutUsSection ";
+import axios from 'axios';
 
 const ServiceProviderProfile = () => {  
+  const { id } = useParams(); 
+  const [profile, setProfile] = useState({});  
   // State for profile  
-  const [profile, setProfile] = useState({  
-    name: "John Doe",  
-    profession: "Electrician",  
-    location: "New York, NY",  
-    experience: "5 years",  
-    bio: "Passionate electrician with extensive experience in residential and commercial projects. Committed to providing the highest quality service.",  
-    profileImage: "https://via.placeholder.com/150",  
-  });  
+  useEffect(() => {
+    
+    const fetchServiceProviders =async ()=>{
+      try {
+        let res = await axios.get(`http://localhost:3000/service/profile/${id}`);
+        let result = res.data.sp;
+        console.log(result.profileImage);
+        let newprofile = {  
+          name: result.firstName,  
+          profession: result.service.name,
+          // location: result.location.latitude,  
+          experience: `good working in ${result.service.name} service`,  
+          bio: `Passionate ${result.service.name} with extensive experience in residential and commercial projects. Committed to providing the highest quality service.`,  
+          profileImage: `${result.profileImage}`,  
+        }
+        setProfile(newprofile);
+      } catch (err) {
+        console.error("Fetch error:", err.response ? err.response.data : err.message);
+      
+      }
+
+    }
+  
+    fetchServiceProviders();
+  }, [id])
+  
+ 
 
   // State for posts  
   const [previousWork, setPreviousWork] = useState([  

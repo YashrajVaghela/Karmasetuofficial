@@ -20,6 +20,24 @@ module.exports.userValidationRules = [
     .withMessage("Invalid email format")
     .normalizeEmail(),
 
+  body("Address.State")
+    .notEmpty()
+    .trim()
+    .isAlpha()
+    .withMessage("State is required "),
+
+  body("Address.District")
+    .notEmpty()
+    .trim()
+    .isAlpha()
+    .withMessage("District is required "),
+    
+  body("Address.Local")
+    .notEmpty()
+    .trim()
+    .isAlpha()
+    .withMessage("Local is required "),
+
   body("phone")
     .trim()
     .notEmpty()

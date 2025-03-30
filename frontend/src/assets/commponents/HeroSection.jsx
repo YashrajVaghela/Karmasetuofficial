@@ -1,34 +1,8 @@
 import React, { useEffect, useState } from 'react';  
 import * as FaIcons from "react-icons/fa";  
+import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 
-// Community array with professions and icons  
-const lowWageProfessions = [  
-    { title: "Construction Laborer", icon: "FaHardHat" },  
-    { title: "Farm Worker", icon: "FaTractor" },  
-    { title: "Domestic Helper", icon: "FaBroom" },  
-    { title: "Security Guard", icon: "FaUserShield" },  
-    { title: "Sanitation Worker", icon: "FaTrash" },  
-    { title: "Rickshaw Puller", icon: "FaBicycle" },  
-    { title: "Delivery Person", icon: "FaMotorcycle" },  
-    { title: "Street Vendor", icon: "FaStore" },  
-    { title: "Tailor", icon: "FaCut" },  
-    { title: "Weaver", icon: "FaFeather" },  
-    { title: "Factory Worker", icon: "FaIndustry" },  
-    { title: "Electrician", icon: "FaBolt" },  
-    { title: "Plumber", icon: "FaWrench" },  
-    { title: "Carpenter", icon: "FaHammer" },  
-    { title: "Auto Driver", icon: "FaTaxi" },  
-    { title: "Maid", icon: "FaHandsWash" },  
-    { title: "Mechanic", icon: "FaTools" },  
-    { title: "Gardener", icon: "FaTree" },  
-    { title: "Fisherman", icon: "FaFish" },  
-    { title: "Barber", icon: "FaCut" },  
-    { title: "Painter", icon: "FaPaintRoller" },  
-    { title: "Cobblers", icon: "FaShoePrints" },  
-    { title: "Milkman", icon: "FaTint" },  
-];  
-
-// Hero content array  
 const heroContent = [  
     {  
         title: "FIND SKILLED",  
@@ -58,7 +32,28 @@ const heroContent = [
 
 const HeroSection = () => {  
     const [currentIndex, setCurrentIndex] = useState(0);  
+    const [services, setServices] = useState([]);
     const [fade, setFade] = useState(false);  
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        async function fetchServices() {
+            try {
+                let res = await axios.get("http://localhost:3000/service/get-services");
+                let result = res.data.result.map(service => ({
+                    ...service,
+                    icon: FaIcons[service.icon] || FaIcons.FaTools // Default icon if not found
+                }));
+                setServices(result);
+            } catch (err) {
+                console.error(
+                    "Fetch error:",
+                    err.response ? err.response.data : err.message
+                );
+            }
+        }
+        fetchServices();
+    }, []);
 
     useEffect(() => {  
         const interval = setInterval(() => {  
@@ -74,9 +69,7 @@ const HeroSection = () => {
 
     return (  
         <div className="relative bg-transparent overflow-hidden">  
-            {/* Hero Section Container - Adjusted for Navbar */}  
             <div className="relative h-[calc(100vh-80px)] md:h-[calc(100vh-96px)] w-full">  
-                {/* Background Image with Overlay and Blur */}  
                 <div  
                     className={`absolute inset-0 z-10 bg-cover bg-center transition-opacity duration-500 ${fade ? 'opacity-0' : 'opacity-100'} backdrop-blur-sm bg-black/60`}  
                     style={{  
@@ -84,10 +77,9 @@ const HeroSection = () => {
                         backgroundSize: 'cover',  
                         backgroundPosition: 'center',  
                         backgroundRepeat: 'no-repeat',  
-                        height: '100%', // Fill the adjusted container  
+                        height: '100%',  
                     }}  
                 ></div>  
-                {/* Text Section - Centered on Mobile, Left on Desktop */}  
                 <div className="relative z-20 flex flex-col items-center justify-center p-6 lg:p-16 h-full md:items-start">  
                     <div className={`flex flex-col justify-center max-w-2xl text-center md:text-left transition-opacity duration-500 ${fade ? 'opacity-0' : 'opacity-100'}`}>  
                         <h1 className="text-3xl lg:text-6xl font-bold text-black mb-4 leading-tight">  
@@ -106,22 +98,18 @@ const HeroSection = () => {
                     </div>  
                 </div>  
             </div>  
-
-            {/* Carousel Section */}  
             <div className="bg-gray-100 relative z-20 overflow-hidden mt-0">  
                 <div className="flex space-x-4 overflow-x-auto py-12 px-6 snap-x snap-mandatory">  
-                    {lowWageProfessions.map((item, index) => {  
-                        const IconComponent = FaIcons[item.icon];  
-                        return (  
-                            <div  
-                                key={index}  
-                                className="bg-white shadow-lg rounded-lg flex-shrink-0 w-56 p-6 flex flex-col items-center snap-center hover:shadow-xl transition-shadow duration-300"  
-                            >  
-                                {IconComponent && <IconComponent size={48} className="text-[#fcce4b] mb-4" />}  
-                                <p className="text-center font-semibold text-gray-800">{item.title}</p>  
-                            </div>  
-                        );  
-                    })}  
+                    {services.map((item, index) => (  
+                        <div  
+                            key={index}  
+                            className="bg-white shadow-lg rounded-lg flex-shrink-0 w-56 p-6 flex flex-col items-center snap-center hover:shadow-xl transition-shadow duration-300"  
+                            onClick={() => navigate(`/homeSevice/${item._id}`)}
+                        >  
+                            {item.icon && <item.icon size={48} className="text-[#fcce4b] mb-4" />}  
+                            <p className="text-center font-semibold text-gray-800">{item.name}</p>  
+                        </div>  
+                    ))}  
                 </div>  
             </div>  
         </div>  
