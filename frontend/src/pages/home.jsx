@@ -8,7 +8,8 @@ import CallToActionSection from '../assets/commponents/CallToActionSection '
 import AboutUsSection from '../assets/commponents/AboutUsSection '
 import ExploreSection from '../assets/commponents/ExploreSection'
 const home = () => {
-  
+   
+   
   return (
     <>
 

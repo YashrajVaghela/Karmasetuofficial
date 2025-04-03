@@ -7,203 +7,175 @@ import axios from "axios";
 const ServiceDetails = () => {
   const { id } = useParams();
   const [profile, setProfile] = useState({});
-  // State for profile
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Reset scroll position to top on page load
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
+  // Fetch profile data
   useEffect(() => {
     const fetchServiceProviders = async () => {
       try {
-        let res = await axios.get(
-          `http://localhost:3000/service/profile/${id}`
-        );
-        let result = res.data.sp;
-        console.log(result.profileImage);
-        let newprofile = {
-          name: result.firstName,
+        setLoading(true);
+        const res = await axios.get(`http://localhost:3000/service/profile/${id}`);
+        const result = res.data.sp;
+
+        const newProfile = {
+          name: `${result.firstName} ${result.lastName}`,
           profession: result.service.name,
-          // location: result.location.latitude,
-          experience: `good working in ${result.service.name} service`,
-          bio: `Passionate ${result.service.name} with extensive experience in residential and commercial projects. Committed to providing the highest quality service.`,
-          profileImage: `${result.profileImage}`,
+          address: `${result.Address.Local}, ${result.Address.District}, ${result.Address.State}`,
+          experience: result.experience ? `${result.experience} years` : "Not specified",
+          bio: result.bio || `Passionate ${result.service.name} with extensive experience in residential and commercial projects. Committed to providing top-tier service with attention to detail.`,
+          profileImage: result.profileImage?.url || "https://via.placeholder.com/150",
+          rating: result.rating?.average ? result.rating.average : "N/A",
+          totalRatings: result.rating?.totalRatings || 0,
+          pricing: result.service.pricingModel === "Hourly" 
+            ? `₹${result.service.price}/hr` 
+            : `₹${result.service.price} (Fixed)`,
+          availability: result.availability ? "Available" : "Busy",
+          isVerified: result.isVerified || false,
         };
-        setProfile(newprofile);
+        setProfile(newProfile);
+        setLoading(false);
       } catch (err) {
-        console.error(
-          "Fetch error:",
-          err.response ? err.response.data : err.message
-        );
+        console.error("Fetch error:", err.response ? err.response.data : err.message);
+        setError("Failed to load profile. Please try again later.");
+        setLoading(false);
       }
     };
 
     fetchServiceProviders();
   }, [id]);
 
-  // State for posts
-  const [previousWork, setPreviousWork] = useState([
-    {
-      id: 1,
-      address: "123 Main St, New York, NY",
-      description: "Installed new wiring.",
-    },
-    {
-      id: 2,
-      address: "456 Elm St, New York, NY",
-      description: "Repaired circuit breaker.",
-    },
-    {
-      id: 3,
-      address: "789 Maple St, New York, NY",
-      description: "Rewired the office.",
-    },
-    {
-      id: 4,
-      address: "321 Oak St, New York, NY",
-      description: "Upgraded electrical panel.",
-    },
-    {
-      id: 5,
-      address: "654 Pine St, New York, NY",
-      description: "Installed lighting fixtures.",
-    },
+  // Previous Work State
+  const [previousWork] = useState([
+    { id: 1, address: "123 Main St, New York, NY", description: "Installed new wiring." },
+    { id: 2, address: "456 Elm St, New York, NY", description: "Repaired circuit breaker." },
+    { id: 3, address: "789 Maple St, New York, NY", description: "Rewired the office." },
+    { id: 4, address: "321 Oak St, New York, NY", description: "Upgraded electrical panel." },
+    { id: 5, address: "654 Pine St, New York, NY", description: "Installed lighting fixtures." },
   ]);
-
-  const [newPost, setNewPost] = useState({ address: "", description: "" });
-
-  // State for gallery
-  const [gallery, setGallery] = useState([]);
-  const [newGalleryImage, setNewGalleryImage] = useState({
-    image: "",
-    description: "",
-  });
-  const [showMoreGallery, setShowMoreGallery] = useState(false);
-  const [editGalleryId, setEditGalleryId] = useState(null); // For editing
-
-  // State for showing more previous work
   const [showMoreWork, setShowMoreWork] = useState(false);
 
-  // State for ratings & reviews
-  const [reviews, setReviews] = useState([
+  // Reviews State
+  const [reviews] = useState([
     { id: 1, user: "Alice", rating: 5, comment: "Excellent service!" },
     { id: 2, user: "Bob", rating: 4, comment: "Very professional." },
   ]);
 
-  // State for pricing
-  const [services, setServices] = useState([
-    {
-      id: 1,
-      name: "Electrical Repair",
-      price: 500,
-      timing: "9:00 AM - 5:00 PM",
-    },
-  ]);
-
-  const [newService, setNewService] = useState({
-    name: "",
-    price: "",
-    timing: "",
-  });
-
   return (
     <>
       <Navbar />
-      <div className="p-6 max-w-6xl mx-auto bg-white rounded-lg shadow-lg">
-        {/* Profile Section */}
-        <div className="flex flex-col md:flex-row items-center space-x-4 p-4 bg-gray-100 rounded-lg shadow-md">
-          <img
-            src={profile.profileImage}
-            alt="Profile"
-            className="w-[100px] h-[100px] rounded-full border-2 border-green-500 shadow-lg object-cover"
-          />
-          <div>
-            <h2 className="text-2xl font-bold text-gray-800">{profile.name}</h2>
-            <p className="text-gray-600 text-lg">{profile.profession}</p>
-            <p className="text-gray-500">Location: {profile.location}</p>
-            <p className="text-gray-500">Experience: {profile.experience}</p>
-            <p className="mt-2 text-gray-700">{profile.bio}</p>
-            <button className="w-full sm:w-auto px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg shadow-md hover:from-blue-600 hover:to-indigo-700 transition-all duration-200 transform hover:scale-105 active:bg-indigo-800">
-              Book Now
-            </button>
-          </div>
-        </div>
-
-        {/* Gallery Section  
-      <div className="mt-6 bg-white p-4 rounded-lg shadow-md">  
-        <h3 className="text-xl font-bold text-blue-600">Gallery</h3>  
-
-        <h4 className="mt-2 font-bold">Add to Gallery</h4>  
-        <div className="flex flex-col space-y-2">  
-          <input  
-            type="file"  
-            onChange={(e) => {  
-              const file = e.target.files[0];  
-              if (file) {  
-                setNewGalleryImage({ ...newGalleryImage, image: URL.createObjectURL(file) });  
-              }  
-            }}  
-            className="w-full hidden"  
-            id="galleryImageUpload"  
-          />  
-          <label htmlFor="galleryImageUpload" className="cursor-pointer w-[max-content] text-white bg-blue-500 hover:bg-blue-600 px-4 py-2 rounded">  
-            Upload Gallery Image  
-          </label>  
-          <input  
-            type="text"  
-            placeholder="Description"  
-            className="w-full p-2 border rounded focus:outline-none focus:border-blue-400"  
-            value={newGalleryImage.description}  
-            onChange={(e) => setNewGalleryImage({ ...newGalleryImage, description: e.target.value })}  
-          />  
-          <button onClick={handleGalleryUpload} className="mt-2 px-4 py-2 w-[max-content] bg-blue-500 text-white rounded hover:bg-blue-600">  
-            {editGalleryId ? "Description" : "Add to Gallery"}  
-          </button>  
-        </div>  
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 mt-4">  
-          {gallery.slice(0, showMoreGallery ? gallery.length : 3).map((item) => (  
-            <div key={item.id} className="flex flex-col items-center">  
-              <img src={item.image} alt="work" className="w-full h-24 object-cover rounded shadow" />  
-              <p className="mt-2 text-sm text-gray-600">{item.description}</p>  
-              <button onClick={() => handleEditGalleryImage(item)} className="mt-1 text-blue-500 hover:underline">Edit</button>  
-              <button onClick={() => handleDeleteGalleryImage(item.id)} className="mt-1 text-red-500 hover:underline">Delete</button>  
-            </div>  
-          ))}  
-        </div>  
-        <button onClick={() => setShowMoreGallery(!showMoreGallery)} className="mt-2 text-blue-500">  
-          {showMoreGallery ? "See Less" : "See More"}  
-        </button>  
-      </div>   */}
-
-        {/* Previous Work Section */}
-        <div className="mt-6 bg-white p-4 rounded-lg shadow-md">
-          <h3 className="text-xl font-bold text-orange-600">Previous Work</h3>
-          <div className="space-y-2">
-            {previousWork
-              .slice(0, showMoreWork ? previousWork.length : 3)
-              .map((work) => (
-                <div key={work.id} className="border-b pb-2">
-                  <p className="text-gray-500">Address: {work.address}</p>
-                  <p className="text-gray-600">{work.description}</p>
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 py-8 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+          {loading ? (
+            <div className="p-6 animate-pulse">
+              <div className="flex flex-col md:flex-row items-center gap-6">
+                <div className="w-32 h-32 bg-gray-300 rounded-full"></div>
+                <div className="flex-1 space-y-4">
+                  <div className="h-8 bg-gray-300 rounded w-1/2"></div>
+                  <div className="h-6 bg-gray-300 rounded w-1/3"></div>
+                  <div className="h-4 bg-gray-300 rounded w-3/4"></div>
+                  <div className="h-4 bg-gray-300 rounded w-2/3"></div>
                 </div>
-              ))}
-          </div>
-          <button
-            onClick={() => setShowMoreWork(!showMoreWork)}
-            className="mt-2 text-blue-500"
-          >
-            {showMoreWork ? "See Less" : "See More"}
-          </button>
-        </div>
-
-        {/* Reviews & Ratings */}
-        <div className="mt-6 bg-white p-4 rounded-lg shadow-md">
-          <h3 className="text-xl font-bold text-purple-600">
-            Reviews & Ratings
-          </h3>
-          {reviews.map((review) => (
-            <div key={review.id} className="border-b py-2">
-              <p className="font-semibold">{review.user}</p>
-              <p className="text-yellow-500">⭐ {review.rating}</p>
-              <p className="text-gray-600">{review.comment}</p>
+              </div>
             </div>
-          ))}
+          ) : error ? (
+            <p className="p-6 text-center text-red-500 text-lg font-semibold">{error}</p>
+          ) : (
+            <>
+              {/* Profile Section */}
+              <div className="p-6 bg-white border-b border-gray-200 animate-fade-in">
+                <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
+                  <div className="relative group">
+                    <img
+                      src={profile.profileImage}
+                      alt={`${profile.name}'s profile`}
+                      className="w-32 h-32 rounded-full object-cover border-4 border-indigo-500 shadow-lg transition-transform duration-300 group-hover:scale-105"
+                    />
+                    {profile.isVerified && (
+                      <span className="absolute top-0 right-0 bg-blue-500 text-white text-xs font-semibold px-2 py-1 rounded-full shadow">
+                        Verified
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-4 text-center md:text-left">
+                    <div>
+                      <h2 className="text-3xl font-bold text-gray-900">{profile.name}</h2>
+                      <p className="text-xl text-indigo-600 capitalize mt-1">{profile.profession}</p>
+                    </div>
+                    <div className="flex flex-wrap justify-center md:justify-start gap-4">
+                      <div className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-full text-sm text-gray-700">
+                        <span className="text-gray-500">📍</span>
+                        <span>{profile.address}</span>
+                      </div>
+                      <div className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-full text-sm text-gray-700">
+                        <span className="text-gray-500">🕒</span>
+                        <span>{profile.experience}</span>
+                      </div>
+                      <div className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-full text-sm text-gray-700">
+                        <span className="text-yellow-400">⭐</span>
+                        <span>{profile.rating} ({profile.totalRatings} reviews)</span>
+                      </div>
+                      <div className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-full text-sm text-gray-700">
+                        <span className="text-green-500">💰</span>
+                        <span>{profile.pricing}</span>
+                      </div>
+                      <div className={`flex items-center gap-2 px-3 py-1 rounded-full text-sm ${profile.availability === "Available" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+                        <span>{profile.availability}</span>
+                      </div>
+                    </div>
+                    <p className="text-gray-600 leading-relaxed">{profile.bio}</p>
+                    <button className="mt-4 px-8 py-3 bg-gradient-to-r from-indigo-600 to-blue-500 text-white font-semibold rounded-lg shadow-md hover:from-indigo-700 hover:to-blue-600 transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                      Book Now
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Previous Work Section */}
+              <div className="p-6">
+                <h3 className="text-xl font-bold text-orange-600 mb-4">Previous Work</h3>
+                <div className="space-y-4">
+                  {previousWork.slice(0, showMoreWork ? previousWork.length : 3).map((work) => (
+                    <div key={work.id} className="border-b border-gray-200 pb-3">
+                      <p className="text-gray-500 text-sm">📍 {work.address}</p>
+                      <p className="text-gray-700">{work.description}</p>
+                    </div>
+                  ))}
+                </div>
+                {previousWork.length > 3 && (
+                  <button
+                    onClick={() => setShowMoreWork(!showMoreWork)}
+                    className="mt-4 text-blue-500 hover:underline focus:outline-none"
+                  >
+                    {showMoreWork ? "See Less" : "See More"}
+                  </button>
+                )}
+              </div>
+
+              {/* Reviews & Ratings Section */}
+              <div className="p-6 bg-gray-50 border-t border-gray-200">
+                <h3 className="text-xl font-bold text-purple-600 mb-4">Reviews & Ratings</h3>
+                {reviews.length === 0 ? (
+                  <p className="text-gray-500">No reviews yet.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {reviews.map((review) => (
+                      <div key={review.id} className="border-b border-gray-200 pb-3">
+                        <p className="font-semibold text-gray-800">{review.user}</p>
+                        <p className="text-yellow-500 text-sm">⭐ {review.rating}/5</p>
+                        <p className="text-gray-600">{review.comment}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
       <AboutUsSection />

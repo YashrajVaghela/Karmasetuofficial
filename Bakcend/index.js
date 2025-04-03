@@ -18,7 +18,7 @@ app.use(cors());
 const userRouter = require("./routes/UserRouter");
 const ServiceRouter = require("./routes/ServiceRouter")
 const BookingRouter =require("./routes/BookingRouter");
-
+const paymentRouter = require("./routes/paymentRouter");
 app.get("/",(req,res)=>{
     res.send("all is well");
 });
@@ -44,8 +44,9 @@ app.post("/logout",async(req, res, next) =>{
 
 
 app.use("/user",userRouter);
-app.use("/service",ServiceRouter)
-app.use("/booking",BookingRouter)
+app.use("/service",ServiceRouter);
+app.use("/booking",BookingRouter);
+app.use("/api", paymentRouter);
 app.listen(3000,(req,res)=>{
     console.log("server running");
 })

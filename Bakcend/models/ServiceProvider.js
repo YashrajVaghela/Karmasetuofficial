@@ -13,23 +13,11 @@ const serviceProviderSchema = new mongoose.Schema(
       url: String,
       filename: String,
     },
-    experience: {
-      type: Number,
-      required: true,
-    },
+    experience: { type: Number, required: true },
     Address: {
-      State:{
-        type: String,
-        required: true,
-      },
-      District:{
-        type: String,
-        required: true,
-      },
-      Local:{
-        type: String,
-        required: true,
-      }
+      State: { type: String, required: true },
+      District: { type: String, required: true },
+      Local: { type: String, required: true },
     },
     location: {
       latitude: { type: Number },
@@ -102,10 +90,12 @@ const serviceProviderSchema = new mongoose.Schema(
     bookings: [{ type: mongoose.Schema.Types.ObjectId, ref: "Booking" }],
     earnings: { type: Number, default: 0 },
     reviews: [{ type: mongoose.Schema.Types.ObjectId, ref: "Review" }],
-    notifications: [
-      { type: mongoose.Schema.Types.ObjectId, ref: "Notification" },
-    ],
+    notifications: [{ type: mongoose.Schema.Types.ObjectId, ref: "Notification" }],
 
+    rating: {
+      average: { type: Number, default: 0 },
+      totalRatings: { type: Number, default: 0 }
+    },
     isVerified: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
   },

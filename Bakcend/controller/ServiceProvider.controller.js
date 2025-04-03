@@ -156,7 +156,63 @@ module.exports.logout = async function (req, res, next) {
 
 // for add new service
 module.exports.addService= async(req,res,next)=>{
-
+  // const services=[
+  //   {"name": "Mason", "icon": "FaHardHat"},
+  //   {"name": "Plumber", "icon": "FaWrench"},
+  //   {"name": "Electrician", "icon": "FaBolt"},
+  //   {"name": "Carpenter", "icon": "FaHammer"},
+  //   {"name": "Painter", "icon": "FaPaintRoller"},
+  //   {"name": "House Cleaner", "icon": "FaBroom"},
+  //   {"name": "Pest Control Specialist", "icon": "FaSpider"},
+  //   {"name": "Interior Designer", "icon": "FaChair"},
+  //   {"name": "AC Repair Technician", "icon": "FaSnowflake"},
+  //   {"name": "Car Washer", "icon": "FaCar"},
+  //   {"name": "Bike Mechanic", "icon": "FaMotorcycle"},
+  //   {"name": "Car Mechanic", "icon": "FaTools"},
+  //   {"name": "Auto Electrician", "icon": "FaCarBattery"},
+  //   {"name": "Car Towing Service", "icon": "FaTruck"},
+  //   {"name": "Babysitter", "icon": "FaBaby"},
+  //   {"name": "Home Nurse", "icon": "FaUserNurse"},
+  //   {"name": "Elderly Caregiver", "icon": "FaHandsHelping"},
+  //   {"name": "Fitness Trainer", "icon": "FaDumbbell"},
+  //   {"name": "Yoga Instructor", "icon": "FaPray"},
+  //   {"name": "Massage Therapist", "icon": "FaHandHoldingHeart"},
+  //   {"name": "Beautician", "icon": "FaSpa"},
+  //   {"name": "Hair Stylist", "icon": "FaCut"},
+  //   {"name": "Makeup Artist", "icon": "FaStar"},
+  //   {"name": "Photographer", "icon": "FaCamera"},
+  //   {"name": "Videographer", "icon": "FaVideo"},
+  //   {"name": "Wedding Planner", "icon": "FaRing"},
+  //   {"name": "Event Decorator", "icon": "FaGift"},
+  //   {"name": "DJ & Sound System Provider", "icon": "FaMusic"},
+  //   {"name": "Catering Services", "icon": "FaUtensils"},
+  //   {"name": "Private Tutor", "icon": "FaBook"},
+  //   {"name": "Music Teacher", "icon": "FaGuitar"},
+  //   {"name": "Dance Instructor", "icon": "FaTheaterMasks"},
+  //   {"name": "Language Trainer", "icon": "FaLanguage"},
+  //   {"name": "Computer Repair Technician", "icon": "FaLaptopCode"},
+  //   {"name": "Mobile Repair Specialist", "icon": "FaMobileAlt"},
+  //   {"name": "CCTV Installation Technician", "icon": "FaVideo"},
+  //   {"name": "Smart Home Installation Expert", "icon": "FaHome"},
+  //   {"name": "Packers & Movers", "icon": "FaBoxes"},
+  //   {"name": "Furniture Assembler", "icon": "FaCouch"},
+  //   {"name": "Delivery Assistant", "icon": "FaTruckMoving"},
+  //   {"name": "Legal Consultant", "icon": "FaBalanceScale"},
+  //   {"name": "Tax Consultant", "icon": "FaFileInvoiceDollar"},
+  //   {"name": "Financial Advisor", "icon": "FaMoneyCheckAlt"},
+  //   {"name": "Security Guard", "icon": "FaShieldAlt"},
+  //   {"name": "Bouncer", "icon": "FaUserShield"},
+  //   {"name": "Cook/Chef", "icon": "FaUtensilSpoon"},
+  //   {"name": "Pet Trainer", "icon": "FaDog"},
+  //   {"name": "Gardener", "icon": "FaSeedling"},
+  //   {"name": "Laundry & Ironing Services", "icon": "FaTshirt"},
+  //   {"name": "Tailor", "icon": "FaCut"}
+  // ]
+  //  const result = await sm.insertMany(services);
+  //  if(result){
+  //   console.log(result);
+  //  }
+  //  res.send(result);
 };
 
 //for geting servic
