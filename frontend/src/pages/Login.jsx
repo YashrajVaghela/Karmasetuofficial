@@ -12,7 +12,7 @@ function Login() {
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
   const { setServiceProvider } = useServiceProviderAuth();
-  const { setAuthUser, refetchProfile } = useAuth();
+  const { setAuthUser } = useAuth();
 
   const submitHandlerSp = async (e) => {
     e.preventDefault();

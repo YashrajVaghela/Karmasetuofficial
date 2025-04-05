@@ -9,6 +9,7 @@ const Uploads = multer({ storage });
 router.post("/register",UserValidator.userValidationRules,Uploads.single("file"),UserController.register)
 router.post("/login",UserValidator.userValidationRulesLogin,UserController.login)
 router.get("/profile",UserAuth.UserAuth,UserController.profile)
+router.get("/user-profile/:id",UserController.get_user_profile)
 module.exports = router;
 
 // UserValidator.userValidationRules

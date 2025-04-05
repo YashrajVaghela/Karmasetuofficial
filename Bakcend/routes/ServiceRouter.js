@@ -19,6 +19,7 @@ router.post(
   ServiceProviderValidator.serviceProviderValidationRulesLogin,
   ServiceProviderController.login
 );
+router.get("/prof2",ServiceProviderAuth.ServiceProviderAuth,ServiceProviderController.prof2)
 router.get(
   "/profile/:id",
   

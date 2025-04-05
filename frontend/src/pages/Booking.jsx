@@ -7,17 +7,20 @@ import toast from "react-hot-toast";
 import axios from "axios";
 import { useAuth } from "../context/UserContextProvider";
 
+
+
+
 const BookingPage = () => {
   const { uid, sid } = useParams();
   const navigate = useNavigate();
   const { authUser } = useAuth();
-
+  const [serviceType, setServiceType] = useState("");
   const [booking, setBooking] = useState({ date: "", time: "", duration: 1 });
   const [serviceProvider, setServiceProvider] = useState({});
   const [paymentStatus, setPaymentStatus] = useState("pending");
   const [price, setPrice] = useState(0);
 
-  // Reset scroll position to top on page load
+
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
@@ -25,10 +28,8 @@ const BookingPage = () => {
   useEffect(() => {
     const fetchServiceProvider = async () => {
       try {
-        let id = sid;
-        const res = await axios.get(`http://localhost:3000/service/profile/${id}`);
+        const res = await axios.get(`http://localhost:3000/service/profile/${sid}`);
         const provider = res.data.sp;
-
         const newsp = {
           id: provider._id,
           profileImage: provider.profileImage.url,
@@ -68,6 +69,19 @@ const BookingPage = () => {
       setPrice(totalPrice);
     }
   }, [serviceProvider, booking.duration]);
+
+  // useEffect(() => {
+  //   socket.on("requestAccepted", (data) => {
+  //     if (data.userId === uid) {
+  //       setRequestAccepted(true);
+  //       toast.success(data.message);
+  //     }
+  //   });
+
+  //   return () => {
+  //     socket.off("requestAccepted");
+  //   };
+  // }, [uid]);
 
   const handleBookingChange = (e) => {
     const { name, value } = e.target;
@@ -112,11 +126,10 @@ const BookingPage = () => {
 
   return (
     <div className="relative">
-      {/* Ensure Navbar is isolated */}
       <Navbar />
       <div
         className="pt-[120px] min-h-screen py-8 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-gray-100 to-gray-300"
-        style={{ zIndex: 10 }} // Lower z-index than Navbar's 50
+        style={{ zIndex: 10 }}
       >
         <div className="max-w-5xl mx-auto">
           {/* Profile Card */}
@@ -150,6 +163,14 @@ const BookingPage = () => {
               </div>
             </div>
           </div>
+
+          {/* Request Accepted Notification */}
+          {/* { (
+            <div className="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-8 rounded-lg">
+              <p className="font-semibold">Request Accepted!</p>
+              <p>The service provider has accepted your booking request. Proceed with payment to confirm.</p>
+            </div>
+          )} */}
 
           {/* Booking Form */}
           {paymentStatus === "pending" && (

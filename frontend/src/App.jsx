@@ -8,7 +8,7 @@ import Admin from "./pages/Admin";
 import ServiceProviderProfile from "./pages/ServiceProviderProfile";
 import CommunityPage from "./pages/CommunityPage";
 import UserContextProvider from "./context/UserContextProvider";
-
+import  GetContect  from "./pages/GetContect";
 import User from "./pages/User";
 import BookingPage from "./pages/Booking";
 import HomeSevice from "./pages/homeSevice";
@@ -28,13 +28,13 @@ function App() {
       <Route path="/start" element={<Start/>} />
       <Route path="/admin" element={<Admin/>}/>
       <Route path="/services" element={<CommunityPage/>} />
-      
+      <Route path="/GetContect"  element={<GetContect/>}/>
       <Route path="/booking/:uid/:sid" element={<BookingPage/>} />
-      <Route path="/user" element={<User/>} />
+      <Route path="/user/:id" element={<User/>} />
       <Route path="/homeSevice/:id" element={<HomeSevice/>} />
       <Route path="/Service-provider-Profile/:id" element={<ServiceProviderProfile />} />
       <Route path="/Service-provider-Profile-Details/:id" element={<ServiceDetails/>} />
-
+       
     </Routes>
     </UserContextProvider>
   );

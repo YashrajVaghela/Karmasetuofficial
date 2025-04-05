@@ -6,12 +6,12 @@ export const ServiceProviderAuthContext = createContext();
 export default function ServiceProviderAuthProvider({ children }) {
   const [serviceProvider, setServiceProvider] = useState(null);
   const [loading, setLoading] = useState(true); 
-  const id  = "67e40212932f8d7735155054";
+
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (token) {
       axios
-        .get(`http://localhost:3000/service/profile/${id}`, {
+        .get("http://localhost:3000/service/prof2", {
           headers: { Authorization: `Bearer ${token}` },
         })
         .then((response) => {

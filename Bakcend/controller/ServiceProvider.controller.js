@@ -110,7 +110,19 @@ module.exports.login = async function (req, res, next) {
     res.status(500).json({ error: "Internal Server Error", e });
   }
 };
-
+module.exports.prof2 = async function (req,res,next) {
+  try {
+    // Use req.User set by UserAuth middleware
+    const serviceProvider = req.serviceProvider; // Capital 'U' matches middleware
+    if (!serviceProvider) {
+      return res.status(404).json({ error: "serviceProvider not found" });
+    }
+    res.status(200).json({ serviceProvider }); // Return as "user" (lowercase)
+  } catch (e) {
+    console.log(e);
+    res.status(500).json({ error: "Internal Server Error", e });
+  }
+}
 module.exports.profile = async function (req, res, next) {
   try {
     // Fetch authenticated service provider
@@ -122,6 +134,7 @@ module.exports.profile = async function (req, res, next) {
     res.status(500).json({ error: "Internal Server Error", e });
   }
 };
+
 
 module.exports.getAllServiceProviders = async function (req,res,next) {
   try{

@@ -47,6 +47,7 @@ import {
 import Navbar from "../assets/commponents/Navbar";
 import AboutUsSection from "../assets/commponents/AboutUsSection ";
 import { useAuth } from "../context/UserContextProvider";
+import toast from "react-hot-toast";
 
 const categoryIcons = {
   mason: <FaTools className="text-teal-600 text-xl" />,
@@ -82,16 +83,10 @@ const categoryIcons = {
   "music teacher": <FaGuitar className="text-brown-600 text-xl" />,
   "dance instructor": <FaRunning className="text-red-700 text-xl" />,
   "language trainer": <FaLanguage className="text-green-700 text-xl" />,
-  "computer repair technician": (
-    <FaLaptopCode className="text-gray-500 text-xl" />
-  ),
+  "computer repair technician": <FaLaptopCode className="text-gray-500 text-xl" />,
   "mobile repair specialist": <FaMobileAlt className="text-blue-900 text-xl" />,
-  "cctv installation technician": (
-    <FaCameraRetro className="text-black-600 text-xl" />
-  ),
-  "smart home installation expert": (
-    <FaHome className="text-teal-700 text-xl" />
-  ),
+  "cctv installation technician": <FaCameraRetro className="text-black-600 text-xl" />,
+  "smart home installation expert": <FaHome className="text-teal-700 text-xl" />,
   "packers & movers": <FaTruckMoving className="text-orange-800 text-xl" />,
   "furniture assembler": <FaChair className="text-brown-700 text-xl" />,
   "delivery assistant": <FaTruckPickup className="text-gray-900 text-xl" />,
@@ -107,7 +102,7 @@ const categoryIcons = {
   tailor: <FaTshirt className="text-purple-900 text-xl" />,
 };
 
-const serviceTypes = Object.keys(categoryIcons);
+const serviceTypes = Object.keys(categoryIcons); // Define serviceTypes here
 
 const CommunityPage = () => {
   const [category, setCategory] = useState("all");
@@ -120,29 +115,18 @@ const CommunityPage = () => {
   const [states, setStates] = useState([]);
 
   useEffect(() => {
-    console.log("authUser in CommunityPage:", authUser);
-  }, [authUser]);
-
-  useEffect(() => {
     const fetchServiceProviders = async () => {
       try {
         setLoading(true);
-        // Updated to use port 3000
-        const response = await axios.get(
-          "http://localhost:3000/service/service-providers"
-        );
+        const response = await axios.get("http://localhost:3000/service/service-providers");
         const allProviders = response.data.serviceProviders;
 
-        const uniqueStates = [
-          ...new Set(allProviders.map((provider) => provider.Address.State)),
-        ];
-        if (uniqueStates.length > 0) {
-          setStates(uniqueStates);
-        }
+        const uniqueStates = [...new Set(allProviders.map((provider) => provider.Address.State))];
+        setStates(uniqueStates);
 
         let filteredProviders = allProviders;
         if (category !== "all") {
-          filteredProviders = allProviders.filter(
+          filteredProviders = filteredProviders.filter(
             (provider) => provider.service.name.toLowerCase() === category
           );
         }
@@ -155,10 +139,8 @@ const CommunityPage = () => {
         const mappedProviders = filteredProviders.map((provider) => ({
           id: provider._id,
           name: `${provider.firstName} ${provider.lastName}`,
-          rating:
-            provider.rating && provider.rating.average
-              ? provider.rating.average
-              : "N/A",
+          phone:provider.phone,
+          rating: provider.rating?.average || "N/A",
           description:
             provider.description ||
             `Experienced ${provider.service.name} with ${provider.experience} years of expertise.`,
@@ -176,15 +158,11 @@ const CommunityPage = () => {
         setServiceProviders(mappedProviders);
         setLoading(false);
       } catch (err) {
-        console.error(
-          "Fetch error:",
-          err.response ? err.response.data : err.message
-        );
+        console.error("Fetch error:", err.response ? err.response.data : err.message);
         setError("Failed to load service providers. Please try again later.");
         setLoading(false);
       }
     };
-
     fetchServiceProviders();
   }, [category, location]);
 
@@ -195,16 +173,34 @@ const CommunityPage = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleBookNow = (providerId) => {
-    if (authUser && authUser._id) {
-      navigate(`/booking/${authUser._id}/${providerId}`);
-    } else {
+  const  handleBookNow2= async(providerId,phone,serviceProvider_name)=>{
+    if (!authUser || !authUser._id) {
       navigate("/login", {
         state: { redirectTo: `/booking/user/${providerId}` },
       });
+      return;
     }
-  };
-
+    const requestData = {
+      User_name: `${authUser.fullname.firstName} ${authUser.fullname.lastName}`,
+      ServiceProvider_name:serviceProvider_name,
+      User_Phone:authUser.phone,
+      Service_Phone:phone,
+      userId: authUser._id,
+      serviceProviderId: providerId,
+    };
+  
+    console.log("Sending request with data:", requestData); // Debug log
+  
+    try {
+      const response = await axios.post("http://localhost:3000/notify", requestData);
+      toast.success(response.data.message);
+      navigate(`/booking/${authUser._id}/${providerId}`);
+    } catch (error) {
+      console.error("Error sending request:", error.response?.data || error.message);
+      toast.error("Failed to send booking request.");
+    }
+  }
+ 
   return (
     <>
       <Navbar />
@@ -215,9 +211,7 @@ const CommunityPage = () => {
               {category === "all" ? (
                 <FaTools className="text-gray-700 text-3xl sm:text-4xl animate-pulse" />
               ) : (
-                categoryIcons[category] || (
-                  <FaTools className="text-gray-700 text-3xl sm:text-4xl" />
-                )
+                categoryIcons[category] || <FaTools className="text-gray-700 text-3xl sm:text-4xl" />
               )}
               Find Best{" "}
               {category === "all"
@@ -244,9 +238,7 @@ const CommunityPage = () => {
               >
                 <option value="all">All Locations</option>
                 {states.map((state) => (
-                  <option key={state} value={state}>
-                    {state}
-                  </option>
+                  <option key={state} value={state}>{state}</option>
                 ))}
               </select>
             </div>
@@ -257,11 +249,8 @@ const CommunityPage = () => {
           {loading ? (
             <div className="grid grid-cols-1 gap-6">
               {[...Array(3)].map((_, index) => (
-                <div
-                  key={index}
-                  className="bg-white rounded-2xl shadow-md p-5 animate-pulse"
-                >
-                  <div className="h-6 bg-gray-200 rounded w-3/4 mb-4"></div>
+                <div key={index} className="bg-white rounded-2xl shadow-md p-5 animate-pulse">
+                  <div className="h-6 bg-gray-200 rounded w-3/4 mb-4"></div>zz
                   <div className="h-4 bg-gray-100 rounded w-full mb-2"></div>
                   <div className="h-4 bg-gray-100 rounded w-5/6 mb-2"></div>
                   <div className="h-4 bg-gray-100 rounded w-1/2"></div>
@@ -269,9 +258,7 @@ const CommunityPage = () => {
               ))}
             </div>
           ) : error ? (
-            <p className="text-center text-red-500 text-lg font-semibold animate-bounce">
-              {error}
-            </p>
+            <p className="text-center text-red-500 text-lg font-semibold animate-bounce">{error}</p>
           ) : (
             <div className="grid grid-cols-1 gap-6">
               {serviceProviders.length === 0 ? (
@@ -304,9 +291,7 @@ const CommunityPage = () => {
                       </span>
                     </div>
                     <div className="flex items-center gap-2 mt-1">
-                      <p className="text-gray-600 text-sm">
-                        {provider.experience} years experience
-                      </p>
+                      <p className="text-gray-600 text-sm">{provider.experience} years experience</p>
                       <span className="text-gray-400">|</span>
                       <p className="text-gray-600 text-sm flex items-center">
                         <span className="text-yellow-400 mr-1">⭐</span>
@@ -319,15 +304,10 @@ const CommunityPage = () => {
                             {categoryIcons[provider.service]}
                           </span>
                         )}
-                        <span>
-                          {provider.service.charAt(0).toUpperCase() +
-                            provider.service.slice(1)}
-                        </span>
+                        <span>{provider.service.charAt(0).toUpperCase() + provider.service.slice(1)}</span>
                       </p>
                     </div>
-                    <p className="text-gray-700 text-sm sm:text-base mt-2 line-clamp-3">
-                      {provider.description}
-                    </p>
+                    <p className="text-gray-700 text-sm sm:text-base mt-2 line-clamp-3">{provider.description}</p>
                     <p className="font-semibold text-green-600 text-sm sm:text-base mt-2">
                       💰 {provider.hourlyPrice}
                     </p>
@@ -344,7 +324,7 @@ const CommunityPage = () => {
                           View Profile
                         </button>
                         <button
-                          onClick={() => handleBookNow(provider.id)}
+                          onClick={() => handleBookNow2(provider.id,provider.phone,provider.name)}
                           disabled={provider.availability !== "Available"}
                           className={`w-full sm:w-auto px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg shadow-md transition-all duration-200 transform hover:scale-105 active:bg-indigo-800 ${
                             provider.availability !== "Available"

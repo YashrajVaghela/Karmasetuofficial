@@ -76,3 +76,16 @@ module.exports.profile = async function (req, res, next) {
     res.status(500).json({ error: "Internal Server Error", e });
   }
 };
+
+module.exports.get_user_profile=async function(req,res,next){
+    try{
+       const id = req.params.id;
+       const user = UserModel.findById(id);
+       if(user){
+          res.status(200).json({user});
+       }
+    }catch(e){
+      console.log(e);
+      res.status(404).json({error:"User not found",e});
+    }
+}

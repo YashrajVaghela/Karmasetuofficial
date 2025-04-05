@@ -5,27 +5,30 @@ export const AuthContext = createContext();
 
 export default function AuthProvider({ children }) {
   const [authUser, setAuthUser] = useState(null);
-  
-
-  
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    console.log("Token on mount:", token);
     if (token) {
-      console.log("data seved");
-      
+      axios
+        .get("http://localhost:3000/user/profile", {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        .then((response) => {
+          setAuthUser(response.data.user); 
+        })
+        .catch((error) => {
+          setAuthUser(null);
+        })
+        .finally(() => setLoading(false));
     } else {
-      console.log("No token or authUser already set, skipping fetch");
-
+      setLoading(false);
     }
   }, []);
 
-  
-
   return (
     <AuthContext.Provider value={{ authUser, setAuthUser }}>
-      {children}
+      {!loading && children} 
     </AuthContext.Provider>
   );
 }

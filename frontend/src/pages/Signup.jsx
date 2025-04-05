@@ -1,10 +1,14 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { IoChevronBackCircle } from "react-icons/io5";
-import toast from "react-hot-toast";
+import { toast } from "react-toastify";
 import axios from "axios";
+import { useServiceProviderAuth } from "../context/ServiceProviderContextProvider";
+import { useAuth } from "../context/UserContextProvider";
 
 function Signup() {
+   const { setServiceProvider } = useServiceProviderAuth();
+    const { setAuthUser } = useAuth();
   const [userType, setUserType] = useState("Simple User");
   const [isClick, setIsClick] = useState(false);
   const [Visible, setVisible] = useState(true);
@@ -133,6 +137,8 @@ function Signup() {
         formData,
         { headers: { "Content-Type": "multipart/form-data" } }
       );
+      localStorage.setItem("token", response.data.token);
+      setServiceProvider(response.data.SPdb);
       toast.success("Service Provider registration successful");
       resetForm();
       navigate("/home"); 
@@ -177,6 +183,8 @@ function Signup() {
         formData,
         { headers: { "Content-Type": "multipart/form-data" } }
       );
+      localStorage.setItem("token", response.data.token);
+      setAuthUser(response.data.User);// Handle both cases
       toast.success("User registration successful");
       resetForm();
       navigate("/home"); 

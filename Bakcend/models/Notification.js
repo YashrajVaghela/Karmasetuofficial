@@ -2,14 +2,19 @@ const mongoose = require("mongoose");
 
 const notificationSchema = new mongoose.Schema(
   {
-    recipient: {
+    User: {
       type: mongoose.Schema.Types.ObjectId,
-      refPath: "recipientModel",
+      ref: "User",
       required: true,
     },
-    recipientModel: {
-      type: String,
-      enum: ["User", "ServiceProvider"],
+    ServiceProvider:{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ServiceProvider",
+      required: true,
+    },
+    Booking:{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Booking",
       required: true,
     },
     message: { type: String, required: true },
