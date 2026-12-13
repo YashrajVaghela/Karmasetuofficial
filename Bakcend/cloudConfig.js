@@ -7,8 +7,10 @@ cloudinary.config({
     api_secret:process.env.CLOUDINARY_API_SECRET ,     // From Cloudinary Dashboard
   });
   // Multer setup for file uploads
+// Files are saved in the system temp folder for a moment, then sent to Cloudinary.
+// (Vercel only allows writing to the temp folder.)
 const storage = multer.diskStorage({
-    destination: 'uploads/',
+    destination: require('os').tmpdir(),
     filename: (req, file, cb) => {
       cb(null, Date.now() + '-' + file.originalname); // Unique filename
     }

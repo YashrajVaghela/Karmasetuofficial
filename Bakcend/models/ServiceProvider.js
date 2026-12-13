@@ -8,7 +8,7 @@ const serviceProviderSchema = new mongoose.Schema(
     lastName: { type: String, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true },
     phone: { type: String, required: true },
-    password: { type: String, required: true },
+    password: { type: String, required: true, select: false }, // never sent unless asked with +password
     profileImage: {
       url: String,
       filename: String,

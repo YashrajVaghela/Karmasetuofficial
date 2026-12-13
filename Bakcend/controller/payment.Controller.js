@@ -2,103 +2,87 @@ const Razorpay = require("razorpay");
 const crypto = require("node:crypto");
 const Booking = require("../models/BookingRequest");
 const Payment = require("../models/Payment");
-const ServiceProviderModel = require("../models/ServiceProvider");
 
-const razorpay = new Razorpay({
-  key_id: "rzp_test_yRMDkhTpavxga5",
-  key_secret: "E3E0SBemg9rspZR2cCp5By9D",
-});
+// Keys come from the .env file (never write keys inside code)
+function getRazorpay() {
+  return new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID,
+    key_secret: process.env.RAZORPAY_KEY_SECRET,
+  });
+}
 
+// Step 1: create a Razorpay order for an accepted booking
 const createOrder = async (req, res) => {
-  const { amount, bookingId } = req.body;
-
-  if (!amount || !bookingId) {
-    return res.status(400).json({ error: "Amount and bookingId are required" });
-  }
-
-  const options = {
-    amount: amount * 100,
-    currency: "INR",
-    receipt: `booking_${bookingId}`,
-    payment_capture: 1,
-  };
-
   try {
-    const order = await razorpay.orders.create(options);
-    res.status(200).json({ ...order, bookingId });
+    const { bookingId } = req.body;
+    const booking = await Booking.findOne({ _id: bookingId, user: req.User._id });
+
+    if (!booking) {
+      return res.status(404).json({ error: "Booking not found" });
+    }
+    if (booking.status !== "Accepted") {
+      return res.status(400).json({ error: "You can pay only after the provider accepts" });
+    }
+    if (booking.paymentStatus === "Paid") {
+      return res.status(400).json({ error: "This booking is already paid" });
+    }
+
+    const order = await getRazorpay().orders.create({
+      amount: Math.round(booking.price * 100), // Razorpay uses paise
+      currency: "INR",
+      receipt: `booking_${booking._id}`,
+    });
+
+    // key_id is public, the browser needs it to open the Razorpay popup
+    res.status(200).json({ order, key: process.env.RAZORPAY_KEY_ID, bookingId: booking._id });
   } catch (err) {
     console.error("Order creation error:", err);
+    if (err.statusCode === 401) {
+      return res.status(500).json({
+        error: "Razorpay keys are wrong. Put your own RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Bakcend/.env",
+      });
+    }
     res.status(500).json({ error: "Failed to create order" });
   }
 };
 
+// Step 2: check the payment signature and mark the booking as paid
 const verifyPayment = async (req, res) => {
-  const { paymentResponse, bookingData } = req.body;
-
-  if (!paymentResponse || !bookingData) {
-    return res.status(400).json({ error: "Payment response and booking data are required" });
-  }
-
-  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = paymentResponse;
-  const { userId, serviceProviderId, serviceDate, price, paymentMethod } = bookingData;
-
-  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature ||
-      !userId || !serviceProviderId || !serviceDate || !price || !paymentMethod) {
-    return res.status(400).json({ error: "Missing required payment or booking data" });
-  }
-
-  // Validate paymentMethod against the enum
-  const validPaymentMethods = ["UPI", "Credit Card", "Debit Card", "Net Banking", "Cash"];
-  if (!validPaymentMethods.includes(paymentMethod)) {
-    return res.status(400).json({ error: "Invalid payment method" });
-  }
-
-  const expectedSignature = crypto
-    .createHmac("sha256", "E3E0SBemg9rspZR2cCp5By9D")
-    .update(razorpay_order_id + "|" + razorpay_payment_id)
-    .digest("hex");
-
-  if (expectedSignature !== razorpay_signature) {
-    return res.status(400).json({ error: "Invalid payment signature" });
-  }
-
   try {
-    const serviceProvider = await ServiceProviderModel.findById(serviceProviderId);
-    if (!serviceProvider || !serviceProvider.availability) {
-      return res.status(400).json({ error: "Service provider not available" });
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, bookingId } = req.body;
+
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !bookingId) {
+      return res.status(400).json({ error: "Missing payment data" });
     }
 
-    const newBooking = new Booking({
-      user: userId,
-      serviceProvider: serviceProviderId,
-      status: "Pending",
-      serviceDate,
-      price,
-      transactionId: razorpay_payment_id
-    });
-    
-    const savedBooking = await newBooking.save();
+    const expectedSignature = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(razorpay_order_id + "|" + razorpay_payment_id)
+      .digest("hex");
 
-    const payment = new Payment({
-      user: userId,
-      serviceProvider: serviceProviderId,
-      booking: savedBooking._id,
-      amount: price,
-      status: "Completed", // Set to Completed since payment is verified
-      paymentMethod: paymentMethod // Use the payment method from frontend
-    });
-    
-    await payment.save();
+    if (expectedSignature !== razorpay_signature) {
+      return res.status(400).json({ error: "Invalid payment signature" });
+    }
 
-    // Update booking status to "Confirmed"
-    savedBooking.status = "Confirmed";
-    await savedBooking.save();
+    const booking = await Booking.findOne({ _id: bookingId, user: req.User._id });
+    if (!booking) {
+      return res.status(404).json({ error: "Booking not found" });
+    }
 
-    res.status(200).json({
-      message: "Payment verified and booking confirmed",
-      bookingId: savedBooking._id,
-      paymentId: razorpay_payment_id
+    booking.paymentStatus = "Paid";
+    booking.transactionId = razorpay_payment_id;
+    await booking.save();
+
+    await Payment.create({
+      user: booking.user,
+      serviceProvider: booking.serviceProvider,
+      booking: booking._id,
+      amount: booking.price,
+      status: "Completed",
+      paymentMethod: "Online",
     });
+
+    res.status(200).json({ message: "Payment successful", bookingId: booking._id });
   } catch (err) {
     console.error("Payment verification error:", err);
     res.status(500).json({ error: "Failed to process payment" });

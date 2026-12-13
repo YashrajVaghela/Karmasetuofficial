@@ -1,11 +1,24 @@
+import { API_URL } from "../config";
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import Navbar from "../assets/commponents/Navbar";
 import AboutUsSection from "../assets/commponents/AboutUsSection ";
 import axios from "axios";
+import { useAuth } from "../context/UserContextProvider";
+import { PointsMap, hasLocation } from "../assets/commponents/MapView";
 
 const ServiceDetails = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { authUser } = useAuth();
+
+  const handleBookNow = () => {
+    if (!authUser) {
+      navigate("/login", { state: { redirectTo: `/booking/user/${id}` } });
+      return;
+    }
+    navigate(`/booking/${authUser._id}/${id}`);
+  };
   const [profile, setProfile] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -20,7 +33,7 @@ const ServiceDetails = () => {
     const fetchServiceProviders = async () => {
       try {
         setLoading(true);
-        const res = await axios.get(`http://localhost:3000/service/profile/${id}`);
+        const res = await axios.get(`${API_URL}/service/profile/${id}`);
         const result = res.data.sp;
 
         const newProfile = {
@@ -37,6 +50,9 @@ const ServiceDetails = () => {
             : `₹${result.service.price} (Fixed)`,
           availability: result.availability ? "Available" : "Busy",
           isVerified: result.isVerified || false,
+          isAvailable: result.availability,
+          lat: result.location?.latitude,
+          lng: result.location?.longitude,
         };
         setProfile(newProfile);
         setLoading(false);
@@ -129,12 +145,27 @@ const ServiceDetails = () => {
                       </div>
                     </div>
                     <p className="text-gray-600 leading-relaxed">{profile.bio}</p>
-                    <button className="mt-4 px-8 py-3 bg-gradient-to-r from-indigo-600 to-blue-500 text-white font-semibold rounded-lg shadow-md hover:from-indigo-700 hover:to-blue-600 transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                    <button
+                      onClick={handleBookNow}
+                      disabled={!profile.isAvailable}
+                      className="mt-4 px-8 py-3 bg-gradient-to-r from-indigo-600 to-blue-500 text-white font-semibold rounded-lg shadow-md hover:from-indigo-700 hover:to-blue-600 transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
                       Book Now
                     </button>
                   </div>
                 </div>
               </div>
+
+              {/* Location Section */}
+              {hasLocation(profile.lat, profile.lng) && (
+                <div className="p-6 border-b border-gray-200">
+                  <h3 className="text-xl font-bold text-blue-600 mb-4">Location</h3>
+                  <PointsMap
+                    height="300px"
+                    points={[{ id: id, lat: profile.lat, lng: profile.lng, title: profile.name, text: profile.address }]}
+                  />
+                </div>
+              )}
 
               {/* Previous Work Section */}
               <div className="p-6">

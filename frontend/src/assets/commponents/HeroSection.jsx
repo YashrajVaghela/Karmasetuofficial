@@ -1,3 +1,4 @@
+import { API_URL } from "../../config";
 import React, { useEffect, useState } from 'react';  
 import * as FaIcons from "react-icons/fa";  
 import axios from 'axios';
@@ -39,7 +40,7 @@ const HeroSection = () => {
     useEffect(() => {
         async function fetchServices() {
             try {
-                let res = await axios.get("http://localhost:3000/service/get-services");
+                let res = await axios.get(`${API_URL}/service/get-services`);
                 let result = res.data.result.map(service => ({
                     ...service,
                     icon: FaIcons[service.icon] || FaIcons.FaTools // Default icon if not found

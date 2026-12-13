@@ -1,10 +1,12 @@
-import { useRef, useState } from "react";
+import { API_URL } from "../config";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { IoChevronBackCircle } from "react-icons/io5";
 import { toast } from "react-toastify";
 import axios from "axios";
 import { useServiceProviderAuth } from "../context/ServiceProviderContextProvider";
 import { useAuth } from "../context/UserContextProvider";
+import { LocationPicker } from "../assets/commponents/MapView";
 
 function Signup() {
    const { setServiceProvider } = useServiceProviderAuth();
@@ -23,26 +25,27 @@ function Signup() {
   const [servicename, setServicename] = useState("");
   const [district, setDistrict] = useState("");
   const [experience, setExperience] = useState("");
-  const [location, setLocation] = useState("");
+  const [latitude, setLatitude] = useState(null);
+  const [longitude, setLongitude] = useState(null);
   const [price, setPrice] = useState("");
   const [pricingModel, setPricingModel] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const services = [
-    "Mason",
-    "Plumber",
-    "Electrician",
-    "Carpenter",
-    "Painter",
-    "House Cleaner",
-    "Pest Control Specialist",
-    "Interior Designer",
-    "AC Repair Technician",
-    "Car Washer",
-    "Bike Mechanic",
-    "Car Mechanic",
-  ];
+  // All services come from the backend (same list as the database)
+  const [services, setServices] = useState([]);
+  useEffect(() => {
+    axios
+      .get(`${API_URL}/service/get-services`)
+      .then((res) => setServices(res.data.result.map((s) => s.name)))
+      .catch(() => setServices([]));
+  }, []);
+
+  // Called by the map when the user picks a location
+  const handlePickLocation = (lat, lng) => {
+    setLatitude(lat);
+    setLongitude(lng);
+  };
   const pricingModels = ["Hourly", "Fixed"];
 
   const boxRef = useRef(null);
@@ -65,6 +68,8 @@ function Signup() {
     setPricingModel("");
     setError("");
     setExperience("");
+    setLatitude(null);
+    setLongitude(null);
   };
 
   const validateEmail = (email) => {
@@ -126,6 +131,10 @@ function Signup() {
     formData.append("Local", city);
     formData.append("State", state);
     formData.append("District", district);
+    if (latitude !== null) {
+      formData.append("latitude", latitude);
+      formData.append("longitude", longitude);
+    }
     formData.append("serviceName", servicename);
     formData.append("pricingModel", pricingModel);
     formData.append("price", price);
@@ -133,12 +142,14 @@ function Signup() {
 
     try {
       const response = await axios.post(
-        "http://localhost:3000/service/register",
+        `${API_URL}/service/register`,
         formData,
         { headers: { "Content-Type": "multipart/form-data" } }
       );
       localStorage.setItem("token", response.data.token);
+      localStorage.setItem("role", "provider");
       setServiceProvider(response.data.SPdb);
+      setAuthUser(null);
       toast.success("Service Provider registration successful");
       resetForm();
       navigate("/home"); 
@@ -176,15 +187,21 @@ function Signup() {
     formData.append("Local", city);
     formData.append("State", state);
     formData.append("District", district);
+    if (latitude !== null) {
+      formData.append("latitude", latitude);
+      formData.append("longitude", longitude);
+    }
 
     try {
       const response = await axios.post(
-        "http://localhost:3000/user/register",
+        `${API_URL}/user/register`,
         formData,
         { headers: { "Content-Type": "multipart/form-data" } }
       );
       localStorage.setItem("token", response.data.token);
-      setAuthUser(response.data.User);// Handle both cases
+      localStorage.setItem("role", "user");
+      setAuthUser(response.data.User);
+      setServiceProvider(null);
       toast.success("User registration successful");
       resetForm();
       navigate("/home"); 
@@ -328,6 +345,8 @@ function Signup() {
               </div>
             </div>
 
+            <LocationPicker lat={latitude} lng={longitude} onChange={handlePickLocation} />
+
             <label className="mb-2 text-black">Profile Image</label>
             <input
               type="file"
@@ -447,7 +466,9 @@ function Signup() {
                   />
                 </div>
               </div>
-              <label className="block text-black">Experience</label>
+              <LocationPicker lat={latitude} lng={longitude} onChange={handlePickLocation} />
+
+              <label className="block text-black">Experience (years)</label>
               <input
                 type="number"
                 name="experience"
@@ -455,7 +476,8 @@ function Signup() {
                 onChange={(e) => setExperience(e.target.value)}
                 className="w-full p-2 border rounded-lg mb-3"
                 required
-                placeholder="Enter Price"
+                min="0"
+                placeholder="Enter years of experience"
               />
               <label className="mb-2 text-black">Profile Image</label>
               <input

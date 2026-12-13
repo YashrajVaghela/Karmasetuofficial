@@ -1,8 +1,12 @@
+import { API_URL } from "../config";
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import Navbar from "../assets/commponents/Navbar";
 import AboutUsSection from "../assets/commponents/AboutUsSection ";
 import axios from "axios";
+import { toast } from "react-toastify";
+import { useServiceProviderAuth } from "../context/ServiceProviderContextProvider";
+import { PointsMap, hasLocation } from "../assets/commponents/MapView";
 
 
 
@@ -32,32 +36,34 @@ const ServiceProviderProfile = () => {
   ]);
   const [newService, setNewService] = useState({ name: "", price: "", timing: "" });
 
+  const { serviceProvider } = useServiceProviderAuth();
+  // Booking requests are private: only show them to this provider
+  const isOwner = serviceProvider && serviceProvider._id === id;
+  const authHeader = { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } };
+
   async function myfun() {
+    if (!isOwner) return;
     try {
-      let res = await axios.get(`http://localhost:3000/notify/notification/${id}`);
-      let result = res.data.response;
-      console.log(result);
-       setNotification(result);
+      const res = await axios.get(`${API_URL}/notify/notification/${id}`, authHeader);
+      setNotification(res.data.response);
     } catch (err) {
       console.error("Fetch error:", err.response ? err.response.data : err.message);
     }
-  
-
-  } 
-  useEffect(()=>{ 
-     myfun()
-  },[])
+  }
+  useEffect(() => {
+    myfun();
+  }, [id, isOwner]);
 
 
   useEffect(() => {
     const fetchServiceProviders = async () => {
       try {
-        let res = await axios.get(`http://localhost:3000/service/profile/${id}`);
+        let res = await axios.get(`${API_URL}/service/profile/${id}`);
         let result = res.data.sp;
         let newprofile = {
           name: `${result.firstName} ${result.lastName}`,
           profession: result.service.name,
-          experience: `Good working in ${result.service.name} service`,
+          experience: `${result.experience} years`,
           bio: `Passionate ${result.service.name} with extensive experience in residential and commercial projects. Committed to providing the highest quality service.`,
           profileImage: result.profileImage.url,
         };
@@ -112,31 +118,18 @@ const ServiceProviderProfile = () => {
     }
   };
 
-  const handleAcceptedServiceRequest = async (Bid, not_id) => {
+  // action is "accept" or "reject"
+  const answerRequest = async (action, bookingId, notificationId) => {
     try {
-    
-      const response = await axios.put(
-        `http://localhost:3000/notify/accept/${Bid}`, // Adjusted to match backend route
-        { id: not_id }, // Notification ID in request body
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`, // Add auth token
-          },
-        }
+      await axios.put(
+        `${API_URL}/notify/${action}/${bookingId}`,
+        { id: notificationId },
+        authHeader
       );
-  
-      const result = response.data;
-      console.log("Notification deleted:", result.notification);
-      console.log("Updated Booking:", result.booking);
-  
-      // Assuming setNotification is a state setter for notifications
-      setNotification(result.notification || null); // Update state with deleted notification or null
-  
-      toast.success("Service accepted by you!");
-      await myfun(); // Ensure myfun is defined elsewhere
+      toast.success(action === "accept" ? "Request accepted!" : "Request rejected");
+      await myfun(); // reload the list
     } catch (err) {
-      console.error("Fetch error:", err.response ? err.response.data : err.message);
-      toast.error("Failed to accept service request.");
+      toast.error(err.response?.data?.error || "Something went wrong");
     }
   };
 
@@ -172,34 +165,72 @@ const ServiceProviderProfile = () => {
           </div>
         </div>
 
-        {/*  Requests Section */}
-        <div className="mt-6 bg-white p-4 rounded-lg shadow-md">
-          <h3 className="text-xl font-bold text-indigo-600">Booking Requests</h3>
-          {notification.length === 0 ? (
-            <p className="text-gray-600 mt-2">No pending requests.</p>
-          ) : (
-            notification.map((request, index) => (
-              <div key={index} className="border-b py-2">
-                <p className="text-gray-700">User ID: {request.User.fullname}</p>
-                <p className="text-gray-600">Service: {request.ServiceProvider.firstName}</p>
-                <p className="text-gray-600">Service: {request.message}</p>
-                <p className="text-gray-500">Requested at: {new Date(request.requestTime).toLocaleString()}</p>
-                <button
-                  onClick={()=>handleAcceptedServiceRequest(request.Booking,request._id)}
-                  className="mt-2 px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600"
-                >
-                  Accept Request
-                </button>
-                <button
-                 
-                  className="mt-2 px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600"
-                >
-                  Reject Request
-                </button>
-              </div>
-            ))
-          )}
-        </div>
+        {/*  Requests Section (only the provider can see this) */}
+        {isOwner && (
+          <div className="mt-6 bg-white p-4 rounded-lg shadow-md">
+            <h3 className="text-xl font-bold text-indigo-600">Booking Requests</h3>
+            {notification.length === 0 ? (
+              <p className="text-gray-600 mt-2">No pending requests.</p>
+            ) : (
+              <>
+                {/* Customers' locations on map */}
+                {notification.some((r) => hasLocation(r.User?.location?.latitude, r.User?.location?.longitude)) && (
+                  <div className="my-4">
+                    <PointsMap
+                      height="300px"
+                      points={notification.map((r) => ({
+                        id: r._id,
+                        lat: r.User?.location?.latitude,
+                        lng: r.User?.location?.longitude,
+                        title: `${r.User?.fullname?.firstName} ${r.User?.fullname?.lastName || ""}`,
+                        text: r.User?.Address?.Local,
+                      }))}
+                    />
+                  </div>
+                )}
+
+                {notification.map((request) => (
+                  <div key={request._id} className="border-b py-3">
+                    <p className="text-gray-800 font-semibold">
+                      {request.User
+                        ? `${request.User.fullname.firstName} ${request.User.fullname.lastName || ""}`
+                        : "Unknown user"}
+                    </p>
+                    {request.User && (
+                      <p className="text-gray-600">
+                        📞 {request.User.phone} | 📍 {request.User.Address?.Local}, {request.User.Address?.District}
+                      </p>
+                    )}
+                    <p className="text-gray-600">{request.message}</p>
+                    {request.Booking && (
+                      <p className="text-gray-600">
+                        Amount: ₹{request.Booking.price}
+                        {request.Booking.duration > 1 ? ` (${request.Booking.duration} hours)` : ""}
+                      </p>
+                    )}
+                    <p className="text-gray-500 text-sm">
+                      Requested at: {new Date(request.createdAt).toLocaleString()}
+                    </p>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => answerRequest("accept", request.Booking?._id, request._id)}
+                        className="mt-2 px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600"
+                      >
+                        Accept Request
+                      </button>
+                      <button
+                        onClick={() => answerRequest("reject", request.Booking?._id, request._id)}
+                        className="mt-2 px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
+                      >
+                        Reject Request
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        )}
 
         {/* Services Section */}
         <div className="mt-6 bg-white p-4 rounded-lg shadow-md">
@@ -308,7 +339,7 @@ const ServiceProviderProfile = () => {
         </div>
 
         {/* Previous Work Section */}
-Kernel (Jupyter) <div className="mt-6 bg-white p-4 rounded-lg shadow-md">
+<div className="mt-6 bg-white p-4 rounded-lg shadow-md">
           <h3 className="text-xl font-bold text-orange-600">Previous Work</h3>
           <div className="space-y-2">
             {previousWork.slice(0, showMoreWork ? previousWork.length : 3).map((work) => (

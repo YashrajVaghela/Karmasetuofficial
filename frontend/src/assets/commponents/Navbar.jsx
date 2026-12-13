@@ -1,3 +1,4 @@
+import { API_URL } from "../../config";
 import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -53,23 +54,20 @@ const Navbar = () => {
     try {
       const token = localStorage.getItem("token");
       await axios.post(
-        "http://localhost:3000/logout",
+        `${API_URL}/logout`,
         {},
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
-      toast.success("Logged out successfully...");
-      localStorage.removeItem("token");
-      setAuthUser(null);
-      setServiceProvider(null);
     } catch (err) {
-      const errorMsg = err.response?.data?.message || "Something went wrong!";
-      toast.error("Error: " + errorMsg);
+      // Even if the server fails, we still log out in the browser
       console.error(err);
     }
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    setAuthUser(null);
+    setServiceProvider(null);
+    toast.success("Logged out successfully...");
+    navigate("/home");
   };
 
   const logoUrl = "/images/logo1.png"; // Adjusted for React public folder usage
@@ -122,7 +120,7 @@ const Navbar = () => {
       {/* Profile Buttons */}
       {authUser && (
         <button
-          onClick={() => navigate(`/user-profile/${authUser._id}`)}
+          onClick={() => navigate(`/user/${authUser._id}`)}
           className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 hidden md:block"
         >
           User
@@ -148,7 +146,7 @@ const Navbar = () => {
           <Link to="/home" className="text-gray-600 hover:text-blue-600" onClick={() => setMobileMenuOpen(false)}>Home</Link>
           <Link to="/services" className="text-gray-600 hover:text-blue-600" onClick={() => setMobileMenuOpen(false)}>Services</Link>
           <Link to="/home" onClick={scrollToAbout} className="text-gray-600 hover:text-blue-600">About Us</Link>
-          <Link to="/contact" className="text-gray-600 hover:text-blue-600" onClick={() => setMobileMenuOpen(false)}>Contact</Link>
+          <Link to="/GetContect" className="text-gray-600 hover:text-blue-600" onClick={() => setMobileMenuOpen(false)}>Contact</Link>
           <div className="relative w-full px-6">
             <input
               type="text"

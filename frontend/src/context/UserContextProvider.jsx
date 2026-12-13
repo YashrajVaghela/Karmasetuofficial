@@ -1,3 +1,4 @@
+import { API_URL } from "../config";
 import axios from "axios";
 import React, { createContext, useContext, useState, useEffect } from "react";
 
@@ -9,17 +10,15 @@ export default function AuthProvider({ children }) {
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    if (token) {
+    const role = localStorage.getItem("role");
+    // Only check the token if a normal user is logged in
+    if (token && role === "user") {
       axios
-        .get("http://localhost:3000/user/profile", {
+        .get(`${API_URL}/user/profile`, {
           headers: { Authorization: `Bearer ${token}` },
         })
-        .then((response) => {
-          setAuthUser(response.data.user); 
-        })
-        .catch((error) => {
-          setAuthUser(null);
-        })
+        .then((response) => setAuthUser(response.data.user))
+        .catch(() => setAuthUser(null))
         .finally(() => setLoading(false));
     } else {
       setLoading(false);
@@ -28,7 +27,7 @@ export default function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider value={{ authUser, setAuthUser }}>
-      {!loading && children} 
+      {!loading && children}
     </AuthContext.Provider>
   );
 }

@@ -1,5 +1,6 @@
+import { API_URL } from "../config";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { useServiceProviderAuth } from "../context/ServiceProviderContextProvider";
 import { useAuth } from "../context/UserContextProvider";
@@ -11,40 +12,40 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
+  const routerLocation = useLocation();
   const { setServiceProvider } = useServiceProviderAuth();
   const { setAuthUser } = useAuth();
+
+  // If another page sent us here (like "Book Now"), go back there after login
+  const redirectTo = routerLocation.state?.redirectTo || "/home";
 
   const submitHandlerSp = async (e) => {
     e.preventDefault();
     try {
-      const res = await axios.post("http://localhost:3000/service/login", { email, password });
-      console.log("Service Provider login response:", res.data);
+      const res = await axios.post(`${API_URL}/service/login`, { email, password });
       toast.success("Service Provider Login Successfully...");
       localStorage.setItem("token", res.data.token);
+      localStorage.setItem("role", "provider");
       setServiceProvider(res.data.serviceProvider);
-      setAuthUser(res.data.User); // Also set authUser for consistency
+      setAuthUser(null);
       navigate("/home");
     } catch (err) {
-      console.error("Service Provider login error:", err.response?.data || err.message);
-      toast.error("Service Provider Login Failed: " + (err.response?.data?.message || err.message));
-      navigate("/login");
+      toast.error("Service Provider Login Failed: " + (err.response?.data?.error || err.message));
     }
   };
 
   const submithandler = async (e) => {
     e.preventDefault();
     try {
-      const res = await axios.post("http://localhost:3000/user/login", { email, password });
-      console.log("User login response:", res.data);
+      const res = await axios.post(`${API_URL}/user/login`, { email, password });
       toast.success("User Login Successfully...");
       localStorage.setItem("token", res.data.token);
-      setAuthUser(res.data.User);// Handle both cases
-       // Ensure AuthProvider syncs with latest token
-      navigate("/home");
+      localStorage.setItem("role", "user");
+      setAuthUser(res.data.User);
+      setServiceProvider(null);
+      navigate(redirectTo);
     } catch (err) {
-      console.error("User login error:", err.response?.data || err.message);
-      toast.error("User Login Failed: " + (err.response?.data?.message || err.message));
-      navigate("/login");
+      toast.error("User Login Failed: " + (err.response?.data?.error || err.message));
     }
   };
 
@@ -72,11 +73,11 @@ function Login() {
             <option value="Service Provider">Service Provider</option>
           </select>
 
-          <label className="block mb-2 text-gray-600">Email or Mobile Number</label>
+          <label className="block mb-2 text-gray-600">Email Address</label>
           <input
-            type="text"
+            type="email"
             className="w-full p-3 border rounded-lg mb-3"
-            placeholder="Enter your email or mobile"
+            placeholder="Enter your email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required

@@ -1,86 +1,34 @@
-const { body } = require("express-validator");
+const { body, validationResult } = require("express-validator");
 
+// Rules for user signup (field names match the signup form)
 module.exports.userValidationRules = [
-  body("fullname.firstName")
-    .trim() 
-    .isAlpha()
-    .withMessage("First name must contain only letters"),
-
-  body("fullname.lastName")
-    .optional()
-    .trim()
-    .isAlpha()
-    .withMessage("Last name must contain only letters"),
-
-  body("email")
-    .trim()
-    .notEmpty()
-    .withMessage("Email is required")
-    .isEmail()
-    .withMessage("Invalid email format")
-    .normalizeEmail(),
-
-  body("Address.State")
-    .notEmpty()
-    .trim()
-    .isAlpha()
-    .withMessage("State is required "),
-
-  body("Address.District")
-    .notEmpty()
-    .trim()
-    .isAlpha()
-    .withMessage("District is required "),
-    
-  body("Address.Local")
-    .notEmpty()
-    .trim()
-    .isAlpha()
-    .withMessage("Local is required "),
-
+  body("firstName").trim().notEmpty().withMessage("First name is required"),
+  body("email").trim().toLowerCase().isEmail().withMessage("Invalid email format"),
   body("phone")
     .trim()
-    .notEmpty()
-    .withMessage("Phone number is required")
     .matches(/^[6-9]\d{9}$/)
-    .withMessage("Phone number must be a valid Indian mobile number"),
-
+    .withMessage("Phone number must be a valid 10 digit Indian mobile number"),
   body("password")
-    .trim()
-    .notEmpty()
-    .withMessage("Password is required")
     .isLength({ min: 6 })
     .withMessage("Password must be at least 6 characters long"),
-
-  body("profileImage").optional().isString().withMessage("Invalid image URL"),
-
-  body("location.latitude")
-    .notEmpty()
-    .withMessage("Latitude is required")
-    .isFloat({ min: -90, max: 90 })
-    .withMessage("Latitude must be between -90 and 90"),
-
-  body("location.longitude")
-    .notEmpty()
-    .withMessage("Longitude is required")
-    .isFloat({ min: -180, max: 180 })
-    .withMessage("Longitude must be between -180 and 180"),
+  body("State").trim().notEmpty().withMessage("State is required"),
+  body("District").trim().notEmpty().withMessage("District is required"),
+  body("Local").trim().notEmpty().withMessage("City is required"),
+  body("latitude").optional({ values: "falsy" }).isFloat({ min: -90, max: 90 }).withMessage("Invalid latitude"),
+  body("longitude").optional({ values: "falsy" }).isFloat({ min: -180, max: 180 }).withMessage("Invalid longitude"),
 ];
 
-module.exports.userValidationRulesLogin=[
-  body("email")
-    .trim()
-    .notEmpty()
-    .withMessage("Email is required")
-    .isEmail()
-    .withMessage("Invalid email format")
-    .normalizeEmail(),
-  body("password")
-    .trim()
-    .notEmpty()
-    .withMessage("Password is required")
-    .isLength({ min: 6 })
-    .withMessage("Password must be at least 6 characters long"),
-]
+// Rules for login (users and service providers)
+module.exports.userValidationRulesLogin = [
+  body("email").trim().toLowerCase().isEmail().withMessage("Invalid email format"),
+  body("password").notEmpty().withMessage("Password is required"),
+];
 
-
+// Put this after the rules: it stops the request if any rule failed
+module.exports.checkValidation = (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ error: errors.array()[0].msg });
+  }
+  next();
+};

@@ -7,7 +7,7 @@ const paymentSchema = new mongoose.Schema(
     booking: { type: mongoose.Schema.Types.ObjectId, ref: "Booking", required: true },
     amount: { type: Number, required: true },
     status: { type: String, enum: ["Pending", "Completed", "Failed"], default: "Pending" },
-    paymentMethod: { type: String, enum: ["UPI", "Credit Card", "Debit Card", "Net Banking", "Cash"], required: true },
+    paymentMethod: { type: String, enum: ["Online", "UPI", "Credit Card", "Debit Card", "Net Banking", "Cash"], required: true },
   },
   { timestamps: true }
 );

@@ -1,3 +1,4 @@
+import { API_URL } from "../config";
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
@@ -47,7 +48,7 @@ import {
 import Navbar from "../assets/commponents/Navbar";
 import AboutUsSection from "../assets/commponents/AboutUsSection ";
 import { useAuth } from "../context/UserContextProvider";
-import toast from "react-hot-toast";
+import { PointsMap } from "../assets/commponents/MapView";
 
 const categoryIcons = {
   mason: <FaTools className="text-teal-600 text-xl" />,
@@ -118,7 +119,7 @@ const CommunityPage = () => {
     const fetchServiceProviders = async () => {
       try {
         setLoading(true);
-        const response = await axios.get("http://localhost:3000/service/service-providers");
+        const response = await axios.get(`${API_URL}/service/service-providers`);
         const allProviders = response.data.serviceProviders;
 
         const uniqueStates = [...new Set(allProviders.map((provider) => provider.Address.State))];
@@ -153,6 +154,8 @@ const CommunityPage = () => {
               ? `₹${provider.service.price}/hr`
               : `₹${provider.service.price} (Fixed)`,
           service: provider.service.name.toLowerCase(),
+          lat: provider.location?.latitude,
+          lng: provider.location?.longitude,
         }));
 
         setServiceProviders(mappedProviders);
@@ -173,33 +176,16 @@ const CommunityPage = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const  handleBookNow2= async(providerId,phone,serviceProvider_name)=>{
+  // Go to the booking page. The booking is created there (only once).
+  const handleBookNow2 = (providerId) => {
     if (!authUser || !authUser._id) {
       navigate("/login", {
         state: { redirectTo: `/booking/user/${providerId}` },
       });
       return;
     }
-    const requestData = {
-      User_name: `${authUser.fullname.firstName} ${authUser.fullname.lastName}`,
-      ServiceProvider_name:serviceProvider_name,
-      User_Phone:authUser.phone,
-      Service_Phone:phone,
-      userId: authUser._id,
-      serviceProviderId: providerId,
-    };
-  
-    console.log("Sending request with data:", requestData); // Debug log
-  
-    try {
-      const response = await axios.post("http://localhost:3000/notify", requestData);
-      toast.success(response.data.message);
-      navigate(`/booking/${authUser._id}/${providerId}`);
-    } catch (error) {
-      console.error("Error sending request:", error.response?.data || error.message);
-      toast.error("Failed to send booking request.");
-    }
-  }
+    navigate(`/booking/${authUser._id}/${providerId}`);
+  };
  
   return (
     <>
@@ -245,12 +231,28 @@ const CommunityPage = () => {
           </div>
         </div>
 
+        {/* Map with all providers that have a location */}
+        {!loading && !error && serviceProviders.some((p) => p.lat && p.lng) && (
+          <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-lg p-4 mb-8">
+            <h2 className="text-lg font-bold text-gray-800 mb-3">Providers on Map</h2>
+            <PointsMap
+              points={serviceProviders.map((p) => ({
+                id: p.id,
+                lat: p.lat,
+                lng: p.lng,
+                title: p.name,
+                text: `${p.service} - ${p.hourlyPrice}`,
+              }))}
+            />
+          </div>
+        )}
+
         <div className="max-w-4xl mx-auto">
           {loading ? (
             <div className="grid grid-cols-1 gap-6">
               {[...Array(3)].map((_, index) => (
                 <div key={index} className="bg-white rounded-2xl shadow-md p-5 animate-pulse">
-                  <div className="h-6 bg-gray-200 rounded w-3/4 mb-4"></div>zz
+                  <div className="h-6 bg-gray-200 rounded w-3/4 mb-4"></div>
                   <div className="h-4 bg-gray-100 rounded w-full mb-2"></div>
                   <div className="h-4 bg-gray-100 rounded w-5/6 mb-2"></div>
                   <div className="h-4 bg-gray-100 rounded w-1/2"></div>
@@ -324,7 +326,7 @@ const CommunityPage = () => {
                           View Profile
                         </button>
                         <button
-                          onClick={() => handleBookNow2(provider.id,provider.phone,provider.name)}
+                          onClick={() => handleBookNow2(provider.id)}
                           disabled={provider.availability !== "Available"}
                           className={`w-full sm:w-auto px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg shadow-md transition-all duration-200 transform hover:scale-105 active:bg-indigo-800 ${
                             provider.availability !== "Available"

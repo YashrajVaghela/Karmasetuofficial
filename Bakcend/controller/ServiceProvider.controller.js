@@ -1,54 +1,46 @@
-const { validationResult } = require("express-validator");
 const ServiceProviderModel = require("../models/ServiceProvider");
-const sm = require("../models/Service");
+const UserModel = require("../models/User");
+const Service = require("../models/Service");
 const BlackListToken = require("../models/BlackListToken");
+const servicesData = require("../init/servicesData");
 const { cloudinary } = require("../cloudConfig");
 const fs = require("fs").promises;
 
-module.exports.register = async function (req, res, next) {
-  // console.log(req.body);
+// Remove the password before sending a provider to the browser
+function withoutPassword(doc) {
+  const obj = doc.toObject();
+  delete obj.password;
+  return obj;
+}
 
+module.exports.register = async function (req, res) {
   try {
-    const { firstName,lastName, email, phone, password,State,District,Local,experience, location ,serviceName,pricingModel, price } = req.body;
+    const {
+      firstName, lastName, email, phone, password,
+      State, District, Local, experience,
+      latitude, longitude,
+      serviceName, pricingModel, price,
+    } = req.body;
 
-    // Check if email already registered
+    // Email must not be used by a user or a service provider
     const existingSP = await ServiceProviderModel.findOne({ email });
-    
-    if (existingSP) {
+    const existingUser = await UserModel.findOne({ email });
+    if (existingSP || existingUser) {
       return res.status(400).json({ error: "Email already registered!" });
     }
 
-    // Hash password
     const hashPassword = await ServiceProviderModel.hashPassword(password);
 
-    // Upload and process profile image
     let profileImage = { filename: "", url: "" };
     if (req.file) {
       const result = await cloudinary.uploader.upload(req.file.path, {
         folder: "service_providers",
-        transformation: [
-          { width: 200, height: 200, crop: "fill" },
-          { quality: "auto" },
-        ],
+        transformation: [{ width: 200, height: 200, crop: "fill" }, { quality: "auto" }],
       });
-      profileImage = {
-        filename: req.file.originalname,
-        url: result.secure_url,
-      };
+      profileImage = { filename: req.file.originalname, url: result.secure_url };
       await fs.unlink(req.file.path);
     }
-      
-    const service={
-      name:serviceName,
-      pricingModel,
-      price
-   }
-    const Address={
-       State,
-       District,
-       Local
-    }
-    // Create new service provider object
+
     const newSP = new ServiceProviderModel({
       firstName,
       lastName,
@@ -56,202 +48,130 @@ module.exports.register = async function (req, res, next) {
       phone,
       password: hashPassword,
       profileImage,
-      location,
+      location: { latitude, longitude },
       experience,
-      Address,
-      service,
+      Address: { State, District, Local },
+      service: { name: serviceName, pricingModel, price },
     });
 
-    // Save to database and generate token
-    const SPdb = await newSP.save();
-    const foraddservice = await sm.findOneAndUpdate(
-      { name: serviceName },  // Find the service by name
-      { $push: { providers: SPdb._id } },  // Push the new provider's ID into the providers array
-      { new: true, useFindAndModify: false }  // Return the updated document
-  );
-    if(foraddservice){
-       foraddservice.providers.push(SPdb._id);
-    }
-    const token = await SPdb.generateAuthToken();
-    res.cookie("token", token);
+    const savedSP = await newSP.save();
 
-    res.status(200).json({ token, SPdb });
+    // Add this provider to the list of providers of their service
+    await Service.updateOne({ name: serviceName }, { $addToSet: { providers: savedSP._id } });
+
+    const token = savedSP.generateAuthToken();
+    res.cookie("token", token);
+    res.status(200).json({ token, SPdb: withoutPassword(savedSP) });
   } catch (e) {
     console.log(e);
-    res.status(500).json({ error: "Internal Server Error", e });
+    res.status(500).json({ error: "Internal Server Error" });
   }
 };
 
-module.exports.login = async function (req, res, next) {
+module.exports.login = async function (req, res) {
   try {
     const { email, password } = req.body;
 
-    // Check if service provider exists
-    const serviceProvider = await ServiceProviderModel.findOne({ email }).select(
-      "+password"
-    );
+    const serviceProvider = await ServiceProviderModel.findOne({ email }).select("+password");
     if (!serviceProvider) {
       return res.status(400).json({ error: "Invalid email or password" });
     }
 
-    // Verify password
     const isMatch = await serviceProvider.comparePassword(password);
     if (!isMatch) {
       return res.status(400).json({ error: "Invalid email or password" });
     }
 
-    // Generate token
-    const token = await serviceProvider.generateAuthToken();
+    const token = serviceProvider.generateAuthToken();
     res.cookie("token", token);
-
-    res.status(200).json({ token, serviceProvider });
+    res.status(200).json({ token, serviceProvider: withoutPassword(serviceProvider) });
   } catch (e) {
     console.log(e);
-    res.status(500).json({ error: "Internal Server Error", e });
+    res.status(500).json({ error: "Internal Server Error" });
   }
 };
-module.exports.prof2 = async function (req,res,next) {
-  try {
-    // Use req.User set by UserAuth middleware
-    const serviceProvider = req.serviceProvider; // Capital 'U' matches middleware
-    if (!serviceProvider) {
-      return res.status(404).json({ error: "serviceProvider not found" });
-    }
-    res.status(200).json({ serviceProvider }); // Return as "user" (lowercase)
-  } catch (e) {
-    console.log(e);
-    res.status(500).json({ error: "Internal Server Error", e });
+
+// Logged-in provider (req.serviceProvider is set by ServiceProviderAuth)
+module.exports.prof2 = async function (req, res) {
+  if (!req.serviceProvider) {
+    return res.status(404).json({ error: "serviceProvider not found" });
   }
-}
-module.exports.profile = async function (req, res, next) {
+  res.status(200).json({ serviceProvider: req.serviceProvider });
+};
+
+// Public profile of any provider
+module.exports.profile = async function (req, res) {
   try {
-    // Fetch authenticated service provider
-    const id = req.params.id;
-    const sp = await ServiceProviderModel.findById(id);
+    const sp = await ServiceProviderModel.findById(req.params.id);
+    if (!sp) {
+      return res.status(404).json({ error: "Service provider not found" });
+    }
     res.status(200).json({ sp });
   } catch (e) {
     console.log(e);
-    res.status(500).json({ error: "Internal Server Error", e });
+    res.status(404).json({ error: "Service provider not found" });
   }
 };
 
-
-module.exports.getAllServiceProviders = async function (req,res,next) {
-  try{
-     let serviceProviders = await ServiceProviderModel.find();
-     res.status(200).json({ serviceProviders });
-     
-  }catch (e) {
-    console.log(e);
-    res.status(500).json({ error: "Internal Server Error", e });
-  }
-}
-module.exports.logout = async function (req, res, next) {
+module.exports.getAllServiceProviders = async function (req, res) {
   try {
-    const token =
-      req.cookies.token || req.header("Authorization")?.replace("Bearer ", "");
+    const serviceProviders = await ServiceProviderModel.find();
+    res.status(200).json({ serviceProviders });
+  } catch (e) {
+    console.log(e);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+};
+
+module.exports.logout = async function (req, res) {
+  try {
+    const token = req.cookies.token || req.header("Authorization")?.replace("Bearer ", "");
     if (!token) {
       return res.status(401).json({ error: "Please login first" });
     }
-
-    // Blacklist token and clear cookies
     await BlackListToken.create({ token });
     res.clearCookie("token");
-
-    res
-      .status(200)
-      .json({ message: "Logged out successfully, token blacklisted" });
+    res.status(200).json({ message: "Logged out successfully, token blacklisted" });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 };
 
-// for add new service
-module.exports.addService= async(req,res,next)=>{
-  // const services=[
-  //   {"name": "Mason", "icon": "FaHardHat"},
-  //   {"name": "Plumber", "icon": "FaWrench"},
-  //   {"name": "Electrician", "icon": "FaBolt"},
-  //   {"name": "Carpenter", "icon": "FaHammer"},
-  //   {"name": "Painter", "icon": "FaPaintRoller"},
-  //   {"name": "House Cleaner", "icon": "FaBroom"},
-  //   {"name": "Pest Control Specialist", "icon": "FaSpider"},
-  //   {"name": "Interior Designer", "icon": "FaChair"},
-  //   {"name": "AC Repair Technician", "icon": "FaSnowflake"},
-  //   {"name": "Car Washer", "icon": "FaCar"},
-  //   {"name": "Bike Mechanic", "icon": "FaMotorcycle"},
-  //   {"name": "Car Mechanic", "icon": "FaTools"},
-  //   {"name": "Auto Electrician", "icon": "FaCarBattery"},
-  //   {"name": "Car Towing Service", "icon": "FaTruck"},
-  //   {"name": "Babysitter", "icon": "FaBaby"},
-  //   {"name": "Home Nurse", "icon": "FaUserNurse"},
-  //   {"name": "Elderly Caregiver", "icon": "FaHandsHelping"},
-  //   {"name": "Fitness Trainer", "icon": "FaDumbbell"},
-  //   {"name": "Yoga Instructor", "icon": "FaPray"},
-  //   {"name": "Massage Therapist", "icon": "FaHandHoldingHeart"},
-  //   {"name": "Beautician", "icon": "FaSpa"},
-  //   {"name": "Hair Stylist", "icon": "FaCut"},
-  //   {"name": "Makeup Artist", "icon": "FaStar"},
-  //   {"name": "Photographer", "icon": "FaCamera"},
-  //   {"name": "Videographer", "icon": "FaVideo"},
-  //   {"name": "Wedding Planner", "icon": "FaRing"},
-  //   {"name": "Event Decorator", "icon": "FaGift"},
-  //   {"name": "DJ & Sound System Provider", "icon": "FaMusic"},
-  //   {"name": "Catering Services", "icon": "FaUtensils"},
-  //   {"name": "Private Tutor", "icon": "FaBook"},
-  //   {"name": "Music Teacher", "icon": "FaGuitar"},
-  //   {"name": "Dance Instructor", "icon": "FaTheaterMasks"},
-  //   {"name": "Language Trainer", "icon": "FaLanguage"},
-  //   {"name": "Computer Repair Technician", "icon": "FaLaptopCode"},
-  //   {"name": "Mobile Repair Specialist", "icon": "FaMobileAlt"},
-  //   {"name": "CCTV Installation Technician", "icon": "FaVideo"},
-  //   {"name": "Smart Home Installation Expert", "icon": "FaHome"},
-  //   {"name": "Packers & Movers", "icon": "FaBoxes"},
-  //   {"name": "Furniture Assembler", "icon": "FaCouch"},
-  //   {"name": "Delivery Assistant", "icon": "FaTruckMoving"},
-  //   {"name": "Legal Consultant", "icon": "FaBalanceScale"},
-  //   {"name": "Tax Consultant", "icon": "FaFileInvoiceDollar"},
-  //   {"name": "Financial Advisor", "icon": "FaMoneyCheckAlt"},
-  //   {"name": "Security Guard", "icon": "FaShieldAlt"},
-  //   {"name": "Bouncer", "icon": "FaUserShield"},
-  //   {"name": "Cook/Chef", "icon": "FaUtensilSpoon"},
-  //   {"name": "Pet Trainer", "icon": "FaDog"},
-  //   {"name": "Gardener", "icon": "FaSeedling"},
-  //   {"name": "Laundry & Ironing Services", "icon": "FaTshirt"},
-  //   {"name": "Tailor", "icon": "FaCut"}
-  // ]
-  //  const result = await sm.insertMany(services);
-  //  if(result){
-  //   console.log(result);
-  //  }
-  //  res.send(result);
+// Adds all services to the database (only if they are not there yet)
+module.exports.addService = async function (req, res) {
+  try {
+    const count = await Service.countDocuments();
+    if (count > 0) {
+      return res.status(200).json({ message: "Services already added", count });
+    }
+    const result = await Service.insertMany(servicesData);
+    res.status(200).json({ message: "Services added", count: result.length });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
 };
 
-//for geting servic
-module.exports.getServices= async(req,res,next)=>{
-  
- try {
-   const  result = await sm.find();
-   res.status(200).json({result});
- } catch (error) {
-   console.error(error);
-   res.status(500).json({ error: "Internal Server Error" });
- }
-}
-module.exports.getService= async(req,res,next)=>{
-  const id = req.params.id;
-
+module.exports.getServices = async function (req, res) {
   try {
-    const service = await sm.findById(id).populate("providers");
+    const result = await Service.find();
+    res.status(200).json({ result });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+};
 
+module.exports.getService = async function (req, res) {
+  try {
+    const service = await Service.findById(req.params.id).populate("providers");
     if (!service) {
       return res.status(404).json({ error: "Service not found" });
     }
-
     res.status(200).json({ service });
   } catch (error) {
     console.error("Error fetching service:", error.message);
-    res.status(500).json({ error: "Internal Server Error" });
+    res.status(404).json({ error: "Service not found" });
   }
-}
+};

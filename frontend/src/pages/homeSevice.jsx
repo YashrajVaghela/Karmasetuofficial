@@ -1,20 +1,33 @@
+import { API_URL } from "../config";
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import Navbar from "../assets/commponents/Navbar";
 import AboutUsSection from "../assets/commponents/AboutUsSection ";
 import axios from "axios";
-import { useNavigate } from "react-router-dom"; // Import useNavigate
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/UserContextProvider";
+import { PointsMap } from "../assets/commponents/MapView";
+
 const HomeService = () => {
   const { id } = useParams();
   const [service, setService] = useState(null);
-  const [loading, setLoading] = useState(true); 
-  const navigate = useNavigate(); // Add useNavigate hook
-  
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  const { authUser } = useAuth();
+
+  const handleBookNow = (providerId) => {
+    if (!authUser) {
+      navigate("/login", { state: { redirectTo: `/booking/user/${providerId}` } });
+      return;
+    }
+    navigate(`/booking/${authUser._id}/${providerId}`);
+  };
+
 
   useEffect(() => {
     const fetchServiceData = async () => {
       try {
-        const res = await axios.get(`http://localhost:3000/service/get-service/${id}`);
+        const res = await axios.get(`${API_URL}/service/get-service/${id}`);
         const serviceData = res.data.service;
 
         if (!serviceData) {
@@ -68,6 +81,19 @@ const HomeService = () => {
               Available Service Providers:
             </h3>
 
+            {/* All providers of this service on the map */}
+            <div className="mt-4">
+              <PointsMap
+                points={service.providers.map((p) => ({
+                  id: p._id,
+                  lat: p.location?.latitude,
+                  lng: p.location?.longitude,
+                  title: `${p.firstName} ${p.lastName}`,
+                  text: `${p.Address?.Local}, ${p.Address?.District}`,
+                }))}
+              />
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
               {service.providers.map((provider,idx) => (
               //  <p key={idx}>{ provider}</p>
@@ -78,14 +104,19 @@ const HomeService = () => {
                     </h4>
                     <p className="text-sm text-gray-600">{provider.experience} years of experience</p>
                     <p className="text-gray-700 text-sm">📍 {provider.Address?.Local}, {provider.Address?.District}, {provider.Address?.State}</p>
-                    <p className="font-semibold text-green-600 text-sm mt-2">💰 ₹{provider.service.price} /hr</p>
+                    <p className="font-semibold text-green-600 text-sm mt-2">
+                      💰 ₹{provider.service.price} {provider.service.pricingModel === "Hourly" ? "/hr" : "(Fixed)"}
+                    </p>
                     <button
-                          onClick={() => navigate(`/Service-provider-Profile-Details/${provider.id}`)} // Navigate to profile with provider.id
-                          className="mt-4 px-4 py-2 w-full bg-gray-500 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 transition-all"
-                        >
-                          View More Details
-                        </button>
-                    <button className="mt-4 px-4 py-2 w-full bg-blue-600 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 transition-all">
+                      onClick={() => navigate(`/Service-provider-Profile-Details/${provider._id}`)}
+                      className="mt-4 px-4 py-2 w-full bg-gray-500 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 transition-all"
+                    >
+                      View More Details
+                    </button>
+                    <button
+                      onClick={() => handleBookNow(provider._id)}
+                      className="mt-4 px-4 py-2 w-full bg-blue-600 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 transition-all"
+                    >
                       Book Now
                     </button>
                   </div>
