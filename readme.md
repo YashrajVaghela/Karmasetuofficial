@@ -93,6 +93,19 @@ To use another backend, create `frontend/.env` with:
 VITE_API_URL=https://your-backend-url
 ```
 
+## Demo Data
+
+To fill the database with demo accounts, run `npm run seed` inside `Bakcend`.
+It adds 50 providers (one for each service, in cities across Gujarat) and 3 customers.
+Running it again replaces the old demo data instead of adding copies.
+
+All demo accounts use the password `demo123`:
+
+| Role     | Email |
+|----------|-------|
+| Customer | `demo@karmasetu-demo.com` |
+| Provider | `ravi.1@karmasetu-demo.com` (Mason) |
+
 ## How to Use
 
 1. **Sign up as a provider.**
