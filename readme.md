@@ -1,210 +1,156 @@
-# Authentication API Documentation
+# KarmaSetu
 
-## Overview
-This API provides authentication and profile management for Users and Service Providers.
+KarmaSetu connects people with local service providers: masons, plumbers, electricians, tutors and many more (50 services).
+Customers find a provider, see them on a map, send a booking request and pay online after the provider accepts it.
 
-## User Routes
-
-### **1. Register User**
-**Endpoint:** `POST /api/user/register`
-
-**Description:** Registers a new user.
-
-**Request Body:**
-```json
-{
-  "fullname": { "firstName": "John", "lastName": "Doe" },
-  "email": "john.doe@example.com",
-  "phone": "9876543210",
-  "password": "securepassword",
-  "profileImage": "https://example.com/image.jpg",
-  "location": { "latitude": 22.5726, "longitude": 88.3639 }
-}
-```
-
-**Response:**
-```json
-{
-  "message": "User registered successfully",
-  "user": { "id": "123", "email": "john.doe@example.com" }
-}
-```
+**Live site:** https://karmasetu-henna.vercel.app
+**Backend API:** https://karmasetu-backend.vercel.app
 
 ---
 
-### **2. Login User**
-**Endpoint:** `POST /api/user/login`
+## Features
 
-**Description:** Logs in a user and returns an authentication token.
+- **Two kinds of accounts:** customers (users) and service providers, each with a profile photo.
+- **50 services:** added to the database automatically the first time the backend starts.
+- **Maps (Leaflet + OpenStreetMap):**
+  - Pick your location on a map when signing up.
+  - See providers on a map.
+  - Providers see their customers on a map.
+- **Booking:** choose a date, time and number of hours.
+  - The price is worked out on the server (hourly price × hours, or a fixed price).
+- **Provider dashboard:** accept or reject booking requests.
+- **Online payment (Razorpay):** "Pay Now" appears once a booking is accepted.
+- **Safe login:**
+  - Passwords are hashed with bcrypt.
+  - Logins use JWT tokens.
+  - Form data is checked with express-validator.
 
-**Request Body:**
-```json
-{
-  "email": "john.doe@example.com",
-  "password": "securepassword"
-}
+## Tech Stack
+
+| Part      | Tools |
+|-----------|-------|
+| Frontend  | React 19, Vite, Tailwind CSS, React Router, Axios, React-Leaflet, React-Toastify |
+| Backend   | Node.js, Express, Mongoose, JWT, bcrypt, Multer |
+| Database  | MongoDB (Atlas or local) |
+| Images    | Cloudinary |
+| Payments  | Razorpay (test mode) |
+| Hosting   | Vercel (frontend and backend as two projects) |
+
+## Folder Structure
+
+```
+Bakcend/                 Express API (folder name is spelled this way)
+  controller/            what each route does
+  models/                Mongoose models + validators
+  routes/                API routes
+  Middleware/            login checks for users and providers
+  data/conectToDb.js     MongoDB connection + adds the 50 services
+  init/servicesData.js   the list of 50 services
+  index.js               starts the app
+frontend/
+  src/pages/             each page of the site
+  src/assets/commponents/ Navbar, MapView (Leaflet), etc.
+  src/context/           logged-in user / provider data
+  src/config.js          backend URL
 ```
 
-**Response:**
-```json
-{
-  "token": "jwt_token_here",
-  "user": { "id": "123", "email": "john.doe@example.com" }
-}
+## Run It on Your Computer
+
+You need **Node.js 20 or newer** and either MongoDB on your computer or a MongoDB Atlas account.
+
+### 1. Backend
+
+```bash
+cd Bakcend
+npm install
+cp .env.example .env      # then fill in your own values
+npm start                 # runs on http://localhost:3000
 ```
 
----
+Settings in `Bakcend/.env`:
 
-### **3. Get User Profile**
-**Endpoint:** `GET /api/user/profile`
+| Name | What it is |
+|------|------------|
+| `MONGO_URL` | MongoDB address, e.g. `mongodb://127.0.0.1:27017/KarmaSetuV` |
+| `JWT_SECRET` | any long random text |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | from your Cloudinary dashboard |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | from Razorpay → Account & Settings → API Keys (use Test Mode) |
 
-**Description:** Fetches the authenticated user's profile.
+> Never commit `.env`. It is listed in `.gitignore`.
 
-**Headers:**
-```json
-{
-  "Authorization": "Bearer jwt_token_here"
-}
+### 2. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev               # opens on http://localhost:5173
 ```
 
-**Response:**
-```json
-{
-  "user": {
-    "id": "123",
-    "fullname": { "firstName": "John", "lastName": "Doe" },
-    "email": "john.doe@example.com",
-    "phone": "9876543210",
-    "location": { "latitude": 22.5726, "longitude": 88.3639 }
-  }
-}
+The frontend talks to `http://localhost:3000` by default.
+To use another backend, create `frontend/.env` with:
+
+```
+VITE_API_URL=https://your-backend-url
 ```
 
----
+## How to Use
 
-### **4. Logout User**
-**Endpoint:** `POST /api/user/logout`
+1. **Sign up as a provider.**
+   - Choose your service, Hourly or Fixed pricing, and a price.
+   - Pick your location on the map.
+2. **Sign up as a customer** in another browser or a private window.
+3. As the customer, open **Services**, pick a provider and click **Book Now**.
+   - Choose a date, time and hours, then send the request.
+4. As the provider, open your profile and **Accept** the request.
+5. As the customer, open your profile; **My Bookings** now shows **Pay Now**.
+   - In test mode, use UPI ID `success@razorpay` or a Razorpay test card.
 
-**Description:** Logs out the user and clears authentication.
+## API Overview
 
-**Response:**
-```json
-{
-  "message": "User logged out successfully"
-}
+Routes marked 🔒 need the header `Authorization: Bearer <token>`.
+
+**Users** (`/user`)
+| Method | Path | What it does |
+|--------|------|--------------|
+| POST | `/user/register` | sign up (form-data, photo in `file`) |
+| POST | `/user/login` | log in, returns a token |
+| GET  | `/user/profile` 🔒 | your own profile |
+| GET  | `/user/user-profile/:id` | a user's public profile |
+
+**Service providers** (`/service`)
+| Method | Path | What it does |
+|--------|------|--------------|
+| POST | `/service/register` | sign up as a provider (form-data, photo in `file`) |
+| POST | `/service/login` | log in, returns a token |
+| GET  | `/service/profile/:id` | a provider's profile |
+| GET  | `/service/get-services` | all 50 services |
+| GET  | `/service/get-service/:id` | one service with its providers |
+| GET  | `/service/service-providers` | all providers |
+
+**Bookings and notifications**
+| Method | Path | What it does |
+|--------|------|--------------|
+| POST | `/booking/book-my-service` 🔒 | send a booking request (customer) |
+| GET  | `/booking/my-bookings` 🔒 | your bookings (customer) |
+| GET  | `/notify/notification/:id` 🔒 | booking requests for a provider |
+| PUT  | `/notify/accept/:Bid` 🔒 | accept a request (provider) |
+| PUT  | `/notify/reject/:Bid` 🔒 | reject a request (provider) |
+
+**Payments** (`/api`)
+| Method | Path | What it does |
+|--------|------|--------------|
+| POST | `/api/create-order` 🔒 | make a Razorpay order for an accepted booking |
+| POST | `/api/verify-payment` 🔒 | check the payment and mark the booking as Paid |
+
+## Deploy to Vercel
+
+The backend and frontend are two separate Vercel projects.
+
+```bash
+npm i -g vercel
+cd Bakcend  && vercel deploy --prod   # add the .env values in Vercel → Settings → Environment Variables
+cd frontend && vercel deploy --prod   # set VITE_API_URL to the backend URL
 ```
 
----
-
-## Service Provider Routes
-
-### **1. Register Service Provider**
-**Endpoint:** `POST /api/service-provider/register`
-
-**Description:** Registers a new service provider.
-
-**Request Body:**
-```json
-{
-  "firstName": "Mike",
-  "lastName": "Smith",
-  "email": "mike.smith@example.com",
-  "phone": "9876543211",
-  "password": "securepassword",
-  "profileImage": "https://example.com/image.jpg",
-  "location": { "latitude": 23.0225, "longitude": 72.5714 },
-  "service": {
-    "name": "Electrician",
-    "pricingModel": "Hourly",
-    "price": 500
-  }
-}
-```
-
-**Response:**
-```json
-{
-  "message": "Service Provider registered successfully",
-  "serviceProvider": { "id": "456", "email": "mike.smith@example.com" }
-}
-```
-
----
-
-### **2. Login Service Provider**
-**Endpoint:** `POST /api/service-provider/login`
-
-**Description:** Logs in a service provider and returns an authentication token.
-
-**Request Body:**
-```json
-{
-  "email": "mike.smith@example.com",
-  "password": "securepassword"
-}
-```
-
-**Response:**
-```json
-{
-  "token": "jwt_token_here",
-  "serviceProvider": { "id": "456", "email": "mike.smith@example.com" }
-}
-```
-
----
-
-### **3. Get Service Provider Profile**
-**Endpoint:** `GET /api/service-provider/profile`
-
-**Description:** Fetches the authenticated service provider's profile.
-
-**Headers:**
-```json
-{
-  "Authorization": "Bearer jwt_token_here"
-}
-```
-
-**Response:**
-```json
-{
-  "serviceProvider": {
-    "id": "456",
-    "firstName": "Mike",
-    "lastName": "Smith",
-    "email": "mike.smith@example.com",
-    "phone": "9876543211",
-    "location": { "latitude": 23.0225, "longitude": 72.5714 },
-    "service": {
-      "name": "Electrician",
-      "pricingModel": "Hourly",
-      "price": 500
-    }
-  }
-}
-```
-
----
-
-### **4. Logout Service Provider**
-**Endpoint:** `POST /api/service-provider/logout`
-
-**Description:** Logs out the service provider and clears authentication.
-
-**Response:**
-```json
-{
-  "message": "Service Provider logged out successfully"
-}
-```
-
----
-
-## **Notes**
-- All responses are in JSON format.
-- Authentication is handled via JWT tokens.
-- Secure endpoints require a `Bearer Token` in the `Authorization` header.
-- Proper validation is implemented for each route.
-- Service providers must provide service details during registration.
-
+- The backend runs on **Node 24** (set in `Bakcend/package.json`).
+- In MongoDB Atlas → Network Access, allow `0.0.0.0/0` so Vercel can connect.
